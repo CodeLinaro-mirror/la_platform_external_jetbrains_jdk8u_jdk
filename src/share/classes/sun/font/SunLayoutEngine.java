@@ -110,7 +110,7 @@ public final class SunLayoutEngine implements LayoutEngine, LayoutEngineFactory 
         String le = java.security.AccessController.doPrivileged(
                 new sun.security.action.
                         GetPropertyAction("sun.font.layoutengine", ""));
-        useICU = !le.equals("harfbuzz");
+        useICU = le.equals("icu");
         String verbose = java.security.AccessController.doPrivileged(
                 new sun.security.action.
                         GetPropertyAction("sun.font.layoutengine.verbose", ""));
@@ -165,18 +165,15 @@ public final class SunLayoutEngine implements LayoutEngine, LayoutEngineFactory 
                        Point2D.Float pt, GVData data) {
         Font2D font = key.font();
         FontStrike strike = font.getStrike(desc);
-        long layoutTables = 0;
-        if (font instanceof TrueTypeFont) {
-            layoutTables = ((TrueTypeFont) font).getLayoutTableCache();
-        }
+        long layoutTables = font.getLayoutTableCache();
         if (useICU) {
         nativeLayout(font, strike, mat, gmask, baseIndex,
              tr.text, tr.start, tr.limit, tr.min, tr.max,
              key.script(), key.lang(), typo_flags, pt, data,
              font.getUnitsPerEm(), layoutTables);
         } else {
-            long pFace = font.getHarfbuzzFacePtr();
-            shape(font, strike, ptSize, mat, pFace,
+            shape(font, strike, ptSize, mat, 
+                    font.getHarfbuzzFacePtr(), font.getPlatformNativeFontPtr(), font.isAAT(),
                     tr.text, data, key.script(),
                     tr.start, tr.limit, baseIndex, pt,
                     typo_flags, gmask);
@@ -194,7 +191,7 @@ public final class SunLayoutEngine implements LayoutEngine, LayoutEngineFactory 
     /* Native method to invoke harfbuzz layout engine */
     private static native boolean
     shape(Font2D font, FontStrike strike, float ptSize, float[] mat,
-          long pFace,
+          long pFace, long pNativeFont, boolean aat,
           char[] chars, GVData data,
           int script, int offset, int limit,
           int baseIndex, Point2D.Float pt, int typo_flags, int slot);

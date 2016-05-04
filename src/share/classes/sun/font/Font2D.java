@@ -25,6 +25,9 @@
 
 package sun.font;
 
+import sun.java2d.Disposer;
+import sun.java2d.DisposerRecord;
+
 import java.awt.Font;
 import java.awt.font.FontRenderContext;
 import java.awt.geom.AffineTransform;
@@ -68,6 +71,8 @@ public abstract class Font2D {
     private static final FontRenderContext DEFAULT_FRC =
         new FontRenderContext(null, false, false);
 
+    static final boolean fontSubstitutionEnabled = !Boolean.getBoolean("disable.font.substitution");
+
     public Font2DHandle handle;
     protected String familyName;           /* Family font name (english) */
     protected String fullName;             /* Full font name (english)   */
@@ -75,7 +80,7 @@ public abstract class Font2D {
     protected FontFamily family;
     protected int fontRank = DEFAULT_RANK;
     
-    private long harfbuzzFaceNativePtr; 
+    private HarfbuzzFaceRef harfbuzzFaceRef; 
 
     /*
      * A mapper can be independent of the strike.
@@ -310,7 +315,7 @@ public abstract class Font2D {
         return getStrike(desc, true);
     }
 
-    private FontStrike getStrike(FontStrikeDesc desc, boolean copy) {
+    FontStrike getStrike(FontStrikeDesc desc, boolean copy) {
         /* Before looking in the map, see if the descriptor matches the
          * last strike returned from this Font2D. This should often be a win
          * since its common for the same font, in the same size to be
@@ -463,8 +468,15 @@ public abstract class Font2D {
      * to check the font class before attempting to run, rather than needing
      * to promote this method up from TrueTypeFont
      */
-    byte[] getTableBytes(int tag) {
+    protected byte[] getTableBytes(int tag) {
         return null;
+    }
+
+    /* implemented for fonts backed by an sfnt that has
+     * OpenType or AAT layout tables.
+     */
+    protected long getLayoutTableCache() {
+        return 0L;
     }
 
     /* Used only on OS X.
@@ -473,23 +485,22 @@ public abstract class Font2D {
         return 0L;
     }
     
+    protected boolean isAAT() {
+        return false;
+    }
+    
     synchronized long getHarfbuzzFacePtr() {
-        if (harfbuzzFaceNativePtr == 0) {
-            harfbuzzFaceNativePtr = createHarfbuzzFace();
+        if (harfbuzzFaceRef == null) {
+            long harfbuzzFaceNativePtr = createHarfbuzzFace(isAAT(), getPlatformNativeFontPtr());
+            if (harfbuzzFaceNativePtr == 0) return 0;
+            harfbuzzFaceRef = new HarfbuzzFaceRef(harfbuzzFaceNativePtr);
+            Disposer.addObjectRecord(this, harfbuzzFaceRef);
         }
-        return harfbuzzFaceNativePtr;
+        return harfbuzzFaceRef.harfbuzzFaceNativePtr;
     }
 
-    @Override
-    protected synchronized void finalize() {
-        if (harfbuzzFaceNativePtr != 0) {
-            disposeHarfbuzzFace(harfbuzzFaceNativePtr);
-            harfbuzzFaceNativePtr = 0;
-        }
-    }
-
-    private native long createHarfbuzzFace();
-    private native void disposeHarfbuzzFace(long harfbuzzFaceNativePtr);    
+    private native long createHarfbuzzFace(boolean aat, long platformNativeFontPtr);
+    private static native void disposeHarfbuzzFace(long harfbuzzFaceNativePtr);    
 
     /* for layout code */
     protected long getUnitsPerEm() {
@@ -572,4 +583,16 @@ public abstract class Font2D {
         }
     }
 
+    private static class HarfbuzzFaceRef implements DisposerRecord {
+        private final long harfbuzzFaceNativePtr;
+
+        private HarfbuzzFaceRef(long harfbuzzFaceNativePtr) {
+            this.harfbuzzFaceNativePtr = harfbuzzFaceNativePtr;
+        }
+
+        @Override
+        public void dispose() {
+            disposeHarfbuzzFace(harfbuzzFaceNativePtr);
+        }
+    }
 }

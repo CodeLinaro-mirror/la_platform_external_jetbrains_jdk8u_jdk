@@ -42,7 +42,7 @@ package sun.font;
  * this appears to cause problems.
  */
 
-public final class CompositeGlyphMapper extends CharToGlyphMapper {
+public class CompositeGlyphMapper extends CharToGlyphMapper {
 
     public static final int SLOTMASK =  0xff000000;
     public static final int GLYPHMASK = 0x00ffffff;
@@ -117,7 +117,7 @@ public final class CompositeGlyphMapper extends CharToGlyphMapper {
         return mapper;
     }
 
-    private final int convertToGlyph(int unicode) {
+    protected int convertToGlyph(int unicode) {
 
         for (int slot = 0; slot < font.numSlots; slot++) {
             if (!hasExcludes || !font.isExcludedChar(slot, unicode)) {

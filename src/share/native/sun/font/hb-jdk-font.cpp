@@ -317,7 +317,7 @@ reference_table(hb_face_t *face HB_UNUSED, hb_tag_t tag, void *user_data) {
       return NULL;
   }
   length = env->GetArrayLength(tableBytes);
-  buffer = new jbyte[length];
+  buffer = (jbyte *)calloc(length, sizeof(jbyte));
   env->GetByteArrayRegion(tableBytes, 0, length, buffer);
 
   return hb_blob_create((const char *)buffer, length,
@@ -328,9 +328,15 @@ reference_table(hb_face_t *face HB_UNUSED, hb_tag_t tag, void *user_data) {
 /*
  * Class:     sun_font_Font2D
  * Method:    createHarfbuzzFace
- * Signature: ()J
+ * Signature: (ZJ)J
  */
-JNIEXPORT jlong JNICALL Java_sun_font_Font2D_createHarfbuzzFace(JNIEnv *env, jobject font2D) {
+JNIEXPORT jlong JNICALL Java_sun_font_Font2D_createHarfbuzzFace(JNIEnv *env, jobject font2D, jboolean aat, jlong platformFontPtr) {
+#ifdef MACOSX
+    if (aat && platformFontPtr) {
+        hb_face_t *face = hb_coretext_face_create((CGFontRef)platformFontPtr);
+        return ptr_to_jlong(face);
+    }
+#endif
     Font2DPtr *fi = (Font2DPtr*)malloc(sizeof(Font2DPtr));
     if (!fi) {
         return 0;
@@ -348,7 +354,7 @@ JNIEXPORT jlong JNICALL Java_sun_font_Font2D_createHarfbuzzFace(JNIEnv *env, job
  * Method:    disposeHarfbuzzFace
  * Signature: (J)V
  */
-JNIEXPORT void JNICALL Java_sun_font_Font2D_disposeHarfbuzzFace(JNIEnv *env, jobject font2D, jlong ptr) {
+JNIEXPORT void JNICALL Java_sun_font_Font2D_disposeHarfbuzzFace(JNIEnv *env, jclass cls, jlong ptr) {
     hb_face_t* face = (hb_face_t*) jlong_to_ptr(ptr);
     hb_face_destroy(face);
 }
@@ -369,11 +375,31 @@ static hb_font_t* _hb_jdk_font_create(hb_face_t* face,
   return font;
 }
 
+#ifdef MACOSX
+static hb_font_t* _hb_jdk_ct_font_create(hb_face_t* face, JDKFontInfo *jdkFontInfo) {
+
+    hb_font_t *font = NULL;
+    font = hb_font_create(face);
+    hb_font_set_scale(font,
+                     FloatToF26Dot6(jdkFontInfo->ptSize),
+                     FloatToF26Dot6(jdkFontInfo->ptSize));
+    return font;
+}
+#endif
+
 hb_font_t* hb_jdk_font_create(hb_face_t* hbface,
                               JDKFontInfo *jdkFontInfo,
                              hb_destroy_func_t destroy) {
 
    hb_font_t* font = NULL;
-   font = _hb_jdk_font_create(hbface, jdkFontInfo, destroy);
+
+#ifdef MACOSX
+     if (jdkFontInfo->aat && jdkFontInfo->nativeFont) {
+         font = _hb_jdk_ct_font_create(hbface, jdkFontInfo);
+     }
+#endif
+    if (font == NULL) {
+        font = _hb_jdk_font_create(hbface, jdkFontInfo, destroy);
+    }
    return font;
 }
