@@ -30,10 +30,16 @@
 #include "sun_font_FreetypeFontScaler.h"
 
 #include <stdlib.h>
+#if defined(_WIN32) || defined(MACOSX)
+#define DISABLE_FONTCONFIG
+#endif
+
 #include <math.h>
-#ifndef _WIN32
+
+#ifndef DISABLE_FONTCONFIG
 #include <dlfcn.h>
 #endif
+
 #include "ft2build.h"
 #include FT_LCD_FILTER_H
 #include FT_FREETYPE_H
@@ -44,7 +50,7 @@
 #include FT_SYNTHESIS_H
 #include FT_LCD_FILTER_H
 
-#ifndef _WIN32
+#ifndef DISABLE_FONTCONFIG
 /* Use bundled fontconfig.h for now */
 #include "fontconfig.h"
 #endif
@@ -58,9 +64,10 @@
 #define  FT26Dot6ToDouble(x)  ((x) / ((double) (1<<6)))
 #define  ROUND(x) ((int) ((x<0) ? (x-0.5) : (x+0.5)))
 #define  DEFAULT_DPI 72
+#define  MAX_DPI 1024
 #define  ADJUST_FONT_SIZE(X, DPI) (((X)*DEFAULT_DPI + ((DPI)>>1))/(DPI))
 
-#ifndef _WIN32
+#ifndef DISABLE_FONTCONFIG
 #define FONTCONFIG_DLL JNI_LIB_NAME("fontconfig")
 #define FONTCONFIG_DLL_VERSIONED VERSIONED_JNI_LIB_NAME("fontconfig", "1")
 #endif
@@ -128,7 +135,7 @@ static jclass tkClass;
 static jmethodID getScreenResolutionMID;
 static jfieldID platNameFID;
 
-#ifndef _WIN32
+#ifndef DISABLE_FONTCONFIG
 typedef FcBool (*FcPatternAddPtrType) (FcPattern *p, const char *object, FcValue value, FcBool append);
 typedef FcBool (*FcPatternAddBoolPtrType) (FcPattern *p, const char *object, FcBool b);
 typedef FcBool (*FcPatternAddDoublePtrType) (FcPattern *p, const char *object, double d);
@@ -144,8 +151,9 @@ typedef FT_Error (*FtLibrarySetLcdFilterPtrType) (FT_Library library, FT_LcdFilt
 
 static void *libFontConfig = NULL;
 static jboolean logFC = JNI_FALSE;
+static jboolean logFFS = JNI_FALSE;
 
-#ifndef _WIN32
+#ifndef DISABLE_FONTCONFIG
 static FcPatternAddPtrType FcPatternAddPtr;
 static FcPatternAddBoolPtrType FcPatternAddBoolPtr;
 static FcPatternAddDoublePtrType FcPatternAddDoublePtr;
@@ -160,7 +168,7 @@ static FcPatternGetIntegerPtrType FcPatternGetIntegerPtr;
 
 static void* openFontConfig() {
     void* libfontconfig = NULL;
-#ifndef _WIN32
+#ifndef DISABLE_FONTCONFIG
     char *fcLogEnabled = getenv("OPENJDK_FFS_LOG_FC");
 
     if (fcLogEnabled != NULL && !strcmp(fcLogEnabled, "yes")) {
@@ -188,6 +196,12 @@ static void* openFontConfig() {
 JNIEXPORT void JNICALL
 Java_sun_font_FreetypeFontScaler_initIDs(
         JNIEnv *env, jobject scaler, jclass FFSClass, jclass TKClass, jclass PFClass) {
+    char *fssLogEnabled = getenv("OPENJDK_LOG_FFS");
+
+    if (fssLogEnabled != NULL && !strcmp(fssLogEnabled, "yes")) {
+        logFFS = JNI_TRUE;
+    }
+
     invalidateScalerMID =
         (*env)->GetMethodID(env, FFSClass, "invalidateScaler", "()V");
     getDefaultToolkitMID =
@@ -198,7 +212,7 @@ Java_sun_font_FreetypeFontScaler_initIDs(
     tkClass = (*env)->NewGlobalRef(env, TKClass);
     platNameFID = (*env)->GetFieldID(env, PFClass, "platName", "Ljava/lang/String;");
     libFontConfig = openFontConfig();
-#ifndef _WIN32
+#ifndef DISABLE_FONTCONFIG
     if (libFontConfig) {
         FcPatternAddPtr = (FcPatternAddPtrType) dlsym(libFontConfig, "FcPatternAdd");
         FcPatternAddBoolPtr = (FcPatternAddBoolPtrType) dlsym(libFontConfig, "FcPatternAddBool");
@@ -215,7 +229,7 @@ Java_sun_font_FreetypeFontScaler_initIDs(
 }
 
 static FT_Error FT_Library_SetLcdFilter_Proxy(FT_Library library, FT_LcdFilter  filter) {
-#ifndef _WIN32
+#ifndef DISABLE_FONTCONFIG
     static FtLibrarySetLcdFilterPtrType FtLibrarySetLcdFilterPtr = NULL;
     static int ftLibrarySetLcdFilterNotChecked = 1;
     if (ftLibrarySetLcdFilterNotChecked) {
@@ -255,6 +269,17 @@ static int getScreenResolution(JNIEnv *env) {
     if (exc) {
         (*env)->ExceptionClear(env);
         return DEFAULT_DPI;
+    }
+
+    /* Some configurations report invalid dpi settings */
+    if (dpi > MAX_DPI) {
+        if (logFFS) {
+            fprintf(stderr, "FFS_LOG: Invalid dpi reported (%d) replaced with default (%d)\n", dpi, DEFAULT_DPI);
+        }
+        return DEFAULT_DPI;
+    }
+    if (logFFS) {
+        fprintf(stderr, "FFS_LOG: Screen Resolution (%d) dpi\n", dpi);
     }
     return dpi;
 }
@@ -529,7 +554,7 @@ Java_sun_font_FreetypeFontScaler_createScalerContextNative(
     return ptr_to_jlong(context);
 }
 
-static int setDefaultScalerSettings(FTScalerContext *context) {
+static void setDefaultScalerSettings(FTScalerContext *context) {
     if (context->aaType == TEXT_AA_OFF) {
         context->loadFlags = FT_LOAD_TARGET_MONO;
     } else if (context->aaType == TEXT_AA_ON) {
@@ -570,7 +595,7 @@ static int setupFTContext(JNIEnv *env, jobject font2D, FTScalerInfo *scalerInfo,
                 setDefaultScalerSettings(context);
                 return 0;
             }
-#ifndef _WIN32
+#ifndef DISABLE_FONTCONFIG
             FcPattern *fcPattern = 0;
             fcPattern = (*FcPatternCreatePtr)();
             FcValue fcValue;
@@ -1047,9 +1072,7 @@ Java_sun_font_FreetypeFontScaler_getGlyphImageNative(
     int error, imageSize;
     UInt16 width, height;
     GlyphInfo *glyphInfo;
-    int renderFlags = FT_LOAD_RENDER, target;
     FT_GlyphSlot ftglyph;
-    FT_LcdFilter lcdFilter = FT_LCD_FILTER_NONE;
     FT_Library library;
 
     FTScalerContext* context =
@@ -1057,12 +1080,45 @@ Java_sun_font_FreetypeFontScaler_getGlyphImageNative(
     FTScalerInfo *scalerInfo =
              (FTScalerInfo*) jlong_to_ptr(pScaler);
 
+    if (logFFS) {
+        fprintf(stderr, "FFS_LOG: getGlyphImageNative '%c'(%d) ",
+                (glyphCode >= 0x20 && glyphCode <=0x7E)? glyphCode : ' ',
+                glyphCode);
+    }
+
     if (isNullScalerContext(context) || scalerInfo == NULL) {
+        if (logFFS) fprintf(stderr, "FFS_LOG: NULL context or info\n");
         return ptr_to_jlong(getNullGlyphImage());
+    }
+    else if (logFFS){
+        char* aaTypeStr;
+        switch (context->aaType) {
+            case TEXT_AA_ON:
+                aaTypeStr = "AA_ON";
+                break;
+            case TEXT_AA_OFF:
+                aaTypeStr = "AA_OFF";
+                break;
+            case TEXT_AA_LCD_HBGR:
+                aaTypeStr = "AA_LCD_HBGR";
+                break;
+            case TEXT_AA_LCD_VBGR:
+                aaTypeStr = "AA_LCD_VBGR";
+                break;
+            case TEXT_AA_LCD_HRGB:
+                aaTypeStr = "AA_LCD_HRGB";
+                break;
+            default:
+                aaTypeStr = "AA_UNKNOWN";
+                break;
+        }
+        fprintf(stderr, "%s size=%.2f\n", aaTypeStr,
+                ((double)context->ptsz)/64.0);
     }
 
     error = setupFTContext(env, font2D, scalerInfo, context, TRUE);
     if (error) {
+        if (logFFS) fprintf(stderr, "FFS_LOG: Cannot setup FT context\n");
         invalidateJavaScaler(env, scaler, scalerInfo);
         return ptr_to_jlong(getNullGlyphImage());
     }
@@ -1791,7 +1847,7 @@ Java_sun_font_FreetypeFontScaler_getGlyphPointNative(
 JNIEXPORT void JNICALL
 JNI_OnUnload(JavaVM *vm, void *reserved) {
     if (libFontConfig != NULL) {
-#ifndef _WIN32
+#ifndef DISABLE_FONTCONFIG
         dlclose(libFontConfig);
 #endif
     }

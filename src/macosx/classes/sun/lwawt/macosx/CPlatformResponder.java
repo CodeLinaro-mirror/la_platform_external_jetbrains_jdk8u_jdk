@@ -28,6 +28,7 @@ package sun.lwawt.macosx;
 import sun.awt.SunToolkit;
 import sun.lwawt.LWWindowPeer;
 import sun.lwawt.PlatformEventNotifier;
+import sun.util.logging.PlatformLogger;
 
 import java.awt.Toolkit;
 import java.awt.event.MouseEvent;
@@ -41,9 +42,13 @@ import java.util.Locale;
  */
 final class CPlatformResponder {
 
+    private static final PlatformLogger keyboardLog = PlatformLogger.getLogger("sun.lwawt.macosx.CPlatformResponder");
+
     private final PlatformEventNotifier eventNotifier;
     private final boolean isNpapiCallback;
     private int lastKeyPressCode = KeyEvent.VK_UNDEFINED;
+
+    private volatile double preciseWheelRotation; // accumulate scroll events
 
     CPlatformResponder(final PlatformEventNotifier eventNotifier,
                        final boolean isNpapiCallback) {
@@ -108,19 +113,19 @@ final class CPlatformResponder {
         }
     }
 
-    private void dispatchScrollEvent(final int x, final int y,
-                                     final int modifiers, final double delta) {
+    private void dispatchScrollEvent(int x, int y, int modifiers, double delta) {
+
+        delta += preciseWheelRotation; // append stored rotation
+        int wheelRotation = (int) delta; // extract integer part
+        preciseWheelRotation = delta - wheelRotation; // store fractional part
+        if (wheelRotation == 0) return; // skip very precise scrolling
+
         final long when = System.currentTimeMillis();
         final int scrollType = MouseWheelEvent.WHEEL_UNIT_SCROLL;
         final int scrollAmount = 1;
-        int wheelRotation = (int) delta;
-        int signum = (int) Math.signum(delta);
-        if (signum * delta < 1) {
-            wheelRotation = signum;
-        }
         // invert the wheelRotation for the peer
         eventNotifier.notifyMouseWheelEvent(when, x, y, modifiers, scrollType,
-                scrollAmount, -wheelRotation, -delta, null);
+                scrollAmount, -wheelRotation, -wheelRotation, null);
     }
 
     /**
@@ -140,9 +145,6 @@ final class CPlatformResponder {
         char testChar = KeyEvent.CHAR_UNDEFINED;
         boolean isDeadChar = (chars!= null && chars.length() == 0);
 
-        char testCharIgnoringModifiers = charsIgnoringModifiers != null && charsIgnoringModifiers.length() > 0 ?
-                charsIgnoringModifiers.charAt(0) : KeyEvent.CHAR_UNDEFINED;
-
         if (isFlagsChangedEvent) {
             int[] in = new int[] {modifierFlags, keyCode};
             int[] out = new int[3]; // [jkeyCode, jkeyLocation, jkeyType]
@@ -157,10 +159,16 @@ final class CPlatformResponder {
                 testChar = chars.charAt(0);
             }
 
+            char testCharIgnoringModifiers = charsIgnoringModifiers != null && charsIgnoringModifiers.length() > 0 ?
+                    charsIgnoringModifiers.charAt(0) : KeyEvent.CHAR_UNDEFINED;
+
             int[] in = new int[] {testCharIgnoringModifiers, isDeadChar ? 1 : 0, modifierFlags, keyCode};
             int[] out = new int[3]; // [jkeyCode, jkeyLocation, deadChar]
 
             postsTyped = NSEvent.nsToJavaKeyInfo(in, out);
+            if (!postsTyped) {
+                testChar = KeyEvent.CHAR_UNDEFINED;
+            }
 
             if(isDeadChar){
                 testChar = (char) out[2];
@@ -179,10 +187,6 @@ final class CPlatformResponder {
                 testChar = testCharIgnoringModifiers;
             }
 
-            if (testChar == ' ' || testChar == KeyEvent.CHAR_UNDEFINED || testChar == 0 || testChar < 44) {
-                testChar = testCharIgnoringModifiers;
-            }
-
             jkeyCode = out[0];
             jkeyLocation = out[1];
             jeventType = isNpapiCallback ? NSEvent.npToJavaEventType(eventType) :
@@ -190,6 +194,13 @@ final class CPlatformResponder {
         }
 
         char javaChar = NSEvent.nsToJavaChar(testChar, modifierFlags);
+        // Some keys may generate a KEY_TYPED, but we can't determine
+        // what that character is. That's likely a bug, but for now we
+        // just check for CHAR_UNDEFINED.
+        if (javaChar == KeyEvent.CHAR_UNDEFINED) {
+            postsTyped = false;
+        }
+
 
         int jmodifiers = NSEvent.nsToJavaKeyModifiers(modifierFlags);
         long when = System.currentTimeMillis();
