@@ -536,8 +536,7 @@ abstract class XDecoratedPeer extends XWindowPeer {
                 // its location changes.
                 Point oldLocation = getLocation();
 
-                Point newLocation = new Point(AWTAccessor.getComponentAccessor().getX((Component)target),
-                                              AWTAccessor.getComponentAccessor().getY((Component)target));
+                Point newLocation = newDimensions.getLocation();
 
                 if (!newLocation.equals(oldLocation)) {
                     handleMoved(newDimensions);
