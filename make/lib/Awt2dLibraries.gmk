@@ -625,6 +625,12 @@ ifeq ($(findstring $(OPENJDK_TARGET_OS),windows macosx),)
       LIBAWT_XAWT_LDFLAGS += -lpthread
     endif
 
+    ifeq ($(BUILD_XAWT_XWAYLAND), true)
+      LIBAWT_XAWT_FILES += xwayland.c
+      LIBAWT_XAWT_CFLAGS += -DBUILD_XAWT_XWAYLAND=true
+      LIBAWT_XAWT_LDFLAGS_SUFFIX += -lpthread -lxcb -lxcb-composite -lwayland-server -lwayland-client
+    endif
+
     $(eval $(call SetupNativeCompilation,BUILD_LIBAWT_XAWT, \
         LIBRARY := awt_xawt, \
         OUTPUT_DIR := $(INSTALL_LIBRARIES_HERE), \
