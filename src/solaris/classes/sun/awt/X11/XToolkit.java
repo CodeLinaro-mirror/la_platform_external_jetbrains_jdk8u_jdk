@@ -1278,6 +1278,9 @@ public final class XToolkit extends UNIXToolkit implements Runnable {
         long display = getDisplay();
         awtLock();
         try {
+            final String dpi = System.getenv("_AWT_FORCE_DPI");
+            if (dpi != null && !dpi.trim().isEmpty())
+                return Integer.parseInt(dpi);
             return (int) ((XlibWrapper.DisplayWidth(display,
                 XlibWrapper.DefaultScreen(display)) * 25.4) /
                     XlibWrapper.DisplayWidthMM(display,

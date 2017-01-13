@@ -32,6 +32,10 @@
 #include <sun_awt_X11GraphicsDevice.h>
 #include <sun_awt_X11GraphicsConfig.h>
 #ifndef HEADLESS
+#ifdef BUILD_XAWT_XWAYLAND
+#include "xwayland.h"
+#include <pthread.h>
+#endif /* BUILD_XAWT_XWAYLAND */
 #include <X11/extensions/Xdbe.h>
 #include <X11/XKBlib.h>
 #include "Xrandr.h"
@@ -177,6 +181,17 @@ Java_sun_awt_X11GraphicsDevice_initIDs (JNIEnv *env, jclass cls)
 }
 
 #ifndef HEADLESS
+
+#ifdef BUILD_XAWT_XWAYLAND
+/*
+ * XWayland thread function
+ */
+static void *xwayland_start(void *data)
+{
+    xwayland_run((pthread_barrier_t *) data);
+    return 0;
+}
+#endif /* BUILD_XAWT_XWAYLAND */
 
 /*
  * XIOErrorHandler
@@ -747,6 +762,26 @@ awt_init_Display(JNIEnv *env, jobject this)
             printf("Ignoring XKB.\n");
         }
     }
+
+#ifdef BUILD_XAWT_XWAYLAND
+    if (getenv("_AWT_USE_XWAYLAND") != NULL &&
+        strlen(getenv("_AWT_USE_XWAYLAND")) > 0) {
+        pthread_barrier_t barrier;
+        pthread_t thread;
+        pthread_attr_t attr;
+        int rv;
+
+        rv = pthread_barrier_init(&barrier, NULL, 2);
+        assert(!rv);
+        pthread_attr_init(&attr);
+        rv = pthread_create(&thread, &attr, xwayland_start, &barrier);
+        assert(!rv);
+        pthread_barrier_wait(&barrier);
+        pthread_barrier_destroy(&barrier);
+
+        setenv("_JAVA_AWT_WM_NONREPARENTING", "1", 1);
+    }
+#endif /* BUILD_XAWT_XWAYLAND */
 
     dpy = awt_display = XOpenDisplay(NULL);
 #ifdef NETSCAPE
