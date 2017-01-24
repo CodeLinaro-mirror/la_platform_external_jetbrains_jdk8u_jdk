@@ -169,6 +169,8 @@ public class WWindowPeer extends WPanelPeer implements WindowPeer,
 
     WWindowPeer(Window target) {
         super(target);
+        // update GC based on the current bounds
+        updateGC();
     }
 
     @Override
@@ -293,6 +295,12 @@ public class WWindowPeer extends WPanelPeer implements WindowPeer,
                                   int[] smallIconRaster, int smw, int smh);
 
     synchronized native void reshapeFrame(int x, int y, int width, int height);
+
+    native Dimension getNativeWindowSize();
+
+    public Dimension getScaledWindowSize() {
+        return getNativeWindowSize();
+    }
 
     public boolean requestWindowFocus(CausedFocusEvent.Cause cause) {
         if (!focusAllowedFor()) {
@@ -490,8 +498,7 @@ public class WWindowPeer extends WPanelPeer implements WindowPeer,
         }
 
         // get current GD
-        Win32GraphicsDevice oldDev = (Win32GraphicsDevice)winGraphicsConfig
-                                     .getDevice();
+        Win32GraphicsDevice oldDev = winGraphicsConfig.getDevice();
 
         Win32GraphicsDevice newDev;
         GraphicsDevice devs[] = GraphicsEnvironment

@@ -595,6 +595,10 @@ public:
         return mrDoDefault;
     }
 
+    virtual MsgRouting WmDPIChanged(UINT xDPI, UINT yDPI, RECT* bounds) {
+        return mrDoDefault;
+    }
+
     void UpdateColorModel();
 
     jintArray CreatePrintedPixels(SIZE &loc, SIZE &size, int alpha);
@@ -715,6 +719,15 @@ public:
     BOOL IsDestroyPaused() const {
         return m_bPauseDestroy;
     }
+
+    int ScaleUpX(int x);
+    int ScaleUpY(int y);
+    int ScaleDownX(int x);
+    int ScaleDownY(int y);
+    int ScaleUpDX(int x);
+    int ScaleUpDY(int y);
+    int ScaleDownDX(int x);
+    int ScaleDownDY(int y);
 
 protected:
     static AwtComponent* GetComponentImpl(HWND hWnd);

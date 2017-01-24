@@ -28,6 +28,7 @@
 
 #import <Cocoa/Cocoa.h>
 #import <JavaNativeFoundation/JavaNativeFoundation.h>
+#import <Carbon/Carbon.h>
 
 #define DEBUG 1
 
@@ -41,6 +42,8 @@ extern jint* gButtonDownMasks;
 + (long) getEventCount;
 + (void) eventCountPlusPlus;
 + (jint) scrollStateWithEvent: (NSEvent*) event;
++ (NSEvent*) latestPerformKeyEquivalentEvent;
++ (void) setLatestPerformKeyEquivalentEvent:(NSEvent *)val;
 @end
 
 /*

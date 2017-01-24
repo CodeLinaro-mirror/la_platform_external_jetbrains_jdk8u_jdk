@@ -13,7 +13,7 @@ public class LCDTextAreaScrollingTest extends BaseScrollingPerformanceTest {
 
     @Test
     public void testTextAreaScrolling() {
-        doTest(this);
+        doTest(this, 200, 400);
     }
 
     protected JComponent createComponent() {
