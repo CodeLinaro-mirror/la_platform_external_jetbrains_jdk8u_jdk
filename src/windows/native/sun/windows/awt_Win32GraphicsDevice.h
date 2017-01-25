@@ -34,6 +34,14 @@ extern "C" {
 #include "awt_Palette.h"
 #include "Devices.h"
 
+struct RECT_BOUNDS {
+    int x;
+    int y;
+    int width;
+    int height;
+    RECT_BOUNDS(int _x, int _y, int _w, int _h) : x(_x), y(_y), width(_w), height(_h) {}
+};
+
 class AwtPalette;
 class Devices;
 
@@ -66,7 +74,20 @@ public:
     void                    Release();
     void                    DisableOffscreenAcceleration();
     void                    Invalidate(JNIEnv *env);
+    void                    InitDesktopScales(bool fractionalScaleEnabled);
+    void                    SetScale(float scaleX, float scaleY);
+    float                   GetScaleX();
+    float                   GetScaleY();
+    int                     ScaleUpX(int x);
+    int                     ScaleUpY(int y);
+    int                     ScaleDownX(int x);
+    int                     ScaleDownY(int y);
+    int                     ScaleUpDX(int x);
+    int                     ScaleUpDY(int y);
+    int                     ScaleDownDX(int x);
+    int                     ScaleDownDY(int y);
 
+    static void             ScaleDownDPoint(POINT *pt);
     static int              DeviceIndexForWindow(HWND hWnd);
     static jobject          GetColorModel(JNIEnv *env, jboolean dynamic,
                                           int deviceIndex);
@@ -85,6 +106,15 @@ public:
     static void             DisableOffscreenAccelerationForDevice(HMONITOR hMonitor);
     static HDC              GetDCFromScreen(int screen);
     static int              GetScreenFromHMONITOR(HMONITOR mon);
+    static BOOL             IsUiScaleEnabled(); // if not, be dpi-unaware (backward compatible behaviour)
+    static AwtWin32GraphicsDevice* GetDeviceByBounds(RECT_BOUNDS bounds , HWND hwnd = NULL); // bounds in user space
+
+    inline static RECT_BOUNDS GetWindowRect(HWND hwnd)
+    {
+        RECT r;
+        ::GetWindowRect(hwnd, &r);
+        return RECT_BOUNDS(r.left, r.top, r.right - r.left, r.bottom - r.top);
+    }
 
     static int              primaryIndex;
     static BOOL             primaryPalettized;
@@ -107,6 +137,8 @@ private:
     LPMONITORINFO           pMonitorInfo;
     jobject                 javaDevice;
     Devices                 *devicesArray;
+    float                   scaleX;
+    float                   scaleY;
 
     static HDC              MakeDCFromMonitor(HMONITOR);
 };

@@ -32,6 +32,7 @@ import java.awt.Toolkit;
 
 import sun.awt.EmbeddedFrame;
 import sun.lwawt.LWWindowPeer;
+import sun.lwawt.PlatformWindow;
 
 public class CEmbeddedFrame extends EmbeddedFrame {
 
@@ -68,7 +69,7 @@ public class CEmbeddedFrame extends EmbeddedFrame {
     //                          SYNTHETIC EVENT DELIVERY
     // -----------------------------------------------------------------------
 
-    public void handleMouseEvent(int eventType, int modifierFlags, double pluginX,
+    public void handleMouseEvent(PlatformWindow platformWindow, int eventType, int modifierFlags, double pluginX,
                                  double pluginY, int buttonNumber, int clickCount) {
         int x = (int)pluginX;
         int y = (int)pluginY;
@@ -82,7 +83,7 @@ public class CEmbeddedFrame extends EmbeddedFrame {
             CCursorManager.nativeSetAllowsCursorSetInBackground(false);
         }
 
-        responder.handleMouseEvent(eventType, modifierFlags, buttonNumber,
+        responder.handleMouseEvent(platformWindow, eventType, modifierFlags, buttonNumber,
                                    clickCount, x, y, screenX, screenY);
     }
 
@@ -94,11 +95,8 @@ public class CEmbeddedFrame extends EmbeddedFrame {
         responder.handleScrollEvent(x, y, modifierFlags, deltaX, deltaY, NSEvent.SCROLL_PHASE_UNSUPPORTED);
     }
 
-    public void handleKeyEvent(int eventType, int modifierFlags, String characters,
-                               String charsIgnoringMods, boolean isRepeat, short keyCode,
-                               boolean needsKeyTyped) {
-        responder.handleKeyEvent(eventType, modifierFlags, characters, charsIgnoringMods,
-                keyCode, needsKeyTyped, isRepeat);
+    public void handleKeyEvent(NSEvent nsEvent) {
+        responder.handleKeyEvent(nsEvent);
     }
 
     public void handleInputEvent(String text) {

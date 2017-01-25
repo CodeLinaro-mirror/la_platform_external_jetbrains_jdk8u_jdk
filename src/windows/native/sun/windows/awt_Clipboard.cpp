@@ -156,8 +156,16 @@ Java_sun_awt_windows_WClipboard_openClipboard(JNIEnv *env, jobject self,
     DASSERT(::GetOpenClipboardWindow() != AwtToolkit::GetInstance().GetHWnd());
 
     if (!::OpenClipboard(AwtToolkit::GetInstance().GetHWnd())) {
-        JNU_ThrowByName(env, "java/lang/IllegalStateException",
-                        "cannot open system clipboard");
+        HRESULT hr = HRESULT_FROM_WIN32(::GetLastError());
+
+        if (hr == E_ACCESSDENIED) {
+            JNU_ThrowByName(env, "java/lang/IllegalStateException",
+                                 "Clipboard is busy");
+        } else {
+            JNU_ThrowByName(env, "java/lang/IllegalStateException",
+                                 "Clipboard problem");
+        }
+
         return;
     }
     if (newOwner != NULL) {

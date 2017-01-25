@@ -5,7 +5,6 @@ import performance.BaseScrollingPerformanceTest;
 import sun.swing.SwingUtilities2;
 
 import javax.swing.*;
-import java.awt.*;
 
 public class GreyscaleTextAreaScrollingTest extends BaseScrollingPerformanceTest {
     public GreyscaleTextAreaScrollingTest() {
@@ -14,7 +13,7 @@ public class GreyscaleTextAreaScrollingTest extends BaseScrollingPerformanceTest
 
     @Test
     public void testTextAreaScrolling() {
-        doTest(this);
+        doTest(this, 200, 400);
     }
 
     protected JComponent createComponent() {

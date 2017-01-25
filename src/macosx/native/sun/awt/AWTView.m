@@ -28,6 +28,7 @@
 #import <JavaNativeFoundation/JavaNativeFoundation.h>
 #import <JavaRuntimeSupport/JavaRuntimeSupport.h>
 
+
 #import "ThreadUtilities.h"
 #import "AWTView.h"
 #import "AWTEvent.h"
@@ -39,6 +40,7 @@
 #import "GeomUtilities.h"
 #import "OSVersion.h"
 #import "CGLLayer.h"
+#import "java_awt_event_KeyEvent.h"
 
 @interface AWTView()
 @property (retain) CDropTarget *_dropTarget;
@@ -281,6 +283,10 @@ AWT_ASSERT_APPKIT_THREAD;
     fProcessingKeystroke = YES;
     fKeyEventsNeeded = YES;
 
+    if ([event keyCode] == 24 && (([event modifierFlags] & (NSControlKeyMask | NSCommandKeyMask)) != 0)) {
+        return;
+    }
+
     // Allow TSM to look at the event and potentially send back NSTextInputClient messages.
     [self interpretKeyEvents:[NSArray arrayWithObject:event]];
 
@@ -357,25 +363,22 @@ AWT_ASSERT_APPKIT_THREAD;
 }
 
 - (BOOL) performKeyEquivalent: (NSEvent *) event {
-    // if IM is active key events should be ignored 
-    if (![self hasMarkedText] && !fInPressAndHold) {
-        [self deliverJavaKeyEventHelper: event];
+
+    if ([event keyCode] == 0) return NO;
+
+    if ([event keyCode] == 24 && [[event characters] isEqual:@"+"]) {
+        return 0;
     }
 
-    // Workaround for 8020209: special case for "Cmd =" and "Cmd ." 
-    // because Cocoa calls performKeyEquivalent twice for these keystrokes  
-    NSUInteger modFlags = [event modifierFlags] & 
-        (NSCommandKeyMask | NSAlternateKeyMask | NSShiftKeyMask | NSControlKeyMask);
-    if (modFlags == NSCommandKeyMask) {
-        NSString *eventChars = [event charactersIgnoringModifiers];
-        if ([eventChars length] == 1) {
-            unichar ch = [eventChars characterAtIndex:0];
-            if (ch == '=' || ch == '.') {
-                [[NSApp mainMenu] performKeyEquivalent: event];
-                return YES;
-            }
-        }
+    if ([AWTToolkit latestPerformKeyEquivalentEvent] != NULL) {
+        [[AWTToolkit latestPerformKeyEquivalentEvent] release];
+    }
+    AWTToolkit.latestPerformKeyEquivalentEvent = event;
+    [event retain];
 
+    // if IM is active key events should be ignored
+    if (![self hasMarkedText] && !fInPressAndHold) {
+        [self deliverJavaKeyEventHelper: event];
     }
 
     return NO;
@@ -447,13 +450,37 @@ AWT_ASSERT_APPKIT_THREAD;
         return;
     }
 
-    static JNF_CLASS_CACHE(jc_PlatformView, "sun/lwawt/macosx/CPlatformView");
-    static JNF_MEMBER_CACHE(jm_deliverMouseEvent, jc_PlatformView, "deliverMouseEvent", "(Lsun/lwawt/macosx/NSEvent;)V");
+    AWTWindow *awtWindow = (AWTWindow*)[event window];
 
-    jobject jlocal = (*env)->NewLocalRef(env, m_cPlatformView);
-    if (!(*env)->IsSameObject(env, jlocal, NULL)) {
-        JNFCallVoidMethod(env, jlocal, jm_deliverMouseEvent, jEvent);
-        (*env)->DeleteLocalRef(env, jlocal);
+    if (![AWTWindow isAWTWindow: awtWindow]) {
+        NSLog(@"awt Window is not an AWTWindow instance");
+        return;
+    }
+
+    AWTWindow* aDelegate = (AWTWindow*)[awtWindow delegate];
+
+    jobject platformWindow = [aDelegate.javaPlatformWindow jObjectWithEnv:env];
+
+    if (platformWindow == nil) {
+        NSLog(@"Platform window is nil");
+        return;
+    }
+
+    static JNF_CLASS_CACHE(jc_PlatformWindow, "sun/lwawt/macosx/CPlatformWindow");
+
+    if (!JNFIsInstanceOf(env, platformWindow, &jc_PlatformWindow)) {
+        NSLog(@"Platform window is not an instance of CPlatformWindow");
+    }
+
+    static JNF_CLASS_CACHE(jc_PlatformView, "sun/lwawt/macosx/CPlatformView");
+    static JNF_MEMBER_CACHE(jm_deliverMouseEvent, jc_PlatformView, "deliverMouseEvent", "(Lsun/lwawt/macosx/NSEvent;Lsun/lwawt/macosx/CPlatformWindow;)V");
+
+    jobject platformViewLocalRef = (*env)->NewLocalRef(env, m_cPlatformView);
+    if (!(*env)->IsSameObject(env, platformViewLocalRef, NULL)) {
+        JNFCallVoidMethod(env, platformViewLocalRef, jm_deliverMouseEvent, jEvent, platformWindow);
+        (*env)->DeleteLocalRef(env, platformViewLocalRef);
+    } else {
+        NSLog(@"m_cPlatformView is null");
     }
 }
 
@@ -497,21 +524,136 @@ AWT_ASSERT_APPKIT_THREAD;
     [AWTToolkit eventCountPlusPlus];
     JNIEnv *env = [ThreadUtilities getJNIEnv];
 
+    TISInputSourceRef sourceRef = TISCopyCurrentKeyboardLayoutInputSource();
+    CFDataRef keyLayoutPtr = (CFDataRef)TISGetInputSourceProperty(
+    sourceRef, kTISPropertyUnicodeKeyLayoutData);
+    CFRelease( sourceRef);
+
+    const UCKeyboardLayout *keyboardLayout =  (UCKeyboardLayout*)CFDataGetBytePtr(keyLayoutPtr);
+
+    UInt32 isDeadKeyPressed;
+    UInt32 lengthOfBuffer = 4;
+    UniChar stringWithChars[lengthOfBuffer];
+    UniCharCount actualLength;
+
+    OSStatus status =  UCKeyTranslate(
+                   keyboardLayout,
+                   [event keyCode],
+                   kUCKeyActionDown,
+                   0,
+                   LMGetKbdType(),
+                   0,
+                   // ignore for now
+                   &isDeadKeyPressed,
+                   lengthOfBuffer,
+                   &actualLength,
+                   stringWithChars);
+
+    NSString*  charactersIgnoringModifiersAndShiftAsNsString = [NSString stringWithCharacters:stringWithChars length:actualLength];
+
     jstring characters = NULL;
     jstring charactersIgnoringModifiers = NULL;
+    jstring charactersIgnoringModifiersAndShift = NULL;
+
     if ([event type] != NSFlagsChanged) {
         characters = JNFNSToJavaString(env, [event characters]);
         charactersIgnoringModifiers = JNFNSToJavaString(env, [event charactersIgnoringModifiers]);
+        charactersIgnoringModifiersAndShift = JNFNSToJavaString(env, charactersIgnoringModifiersAndShiftAsNsString);
+    }
+
+    jint javaDeadKeyCode = 0;
+
+    if (status == noErr && isDeadKeyPressed != 0) {
+
+        if (event.type != 11 /*NSEventTypeKeyUp*/) {
+            // We send only key release for dead keys
+            return;
+        }
+
+        status = UCKeyTranslate(
+                    keyboardLayout,
+                    kVK_Space,
+                    kUCKeyActionDown,
+                    0,
+                    LMGetKbdType(),
+                    0,
+                    &isDeadKeyPressed,
+                    lengthOfBuffer,
+                    &actualLength,
+                    stringWithChars);
+
+        charactersIgnoringModifiersAndShift = JNFNSToJavaString(env, [NSString stringWithCharacters:stringWithChars length:actualLength]);
+
+        switch ([event keyCode]) {
+            case 0x0060:
+               javaDeadKeyCode = java_awt_event_KeyEvent_VK_DEAD_GRAVE;
+               break;
+            case 0x00B4:
+               javaDeadKeyCode = java_awt_event_KeyEvent_VK_DEAD_ACUTE;
+               break;
+            case 0x0384:
+               javaDeadKeyCode = java_awt_event_KeyEvent_VK_DEAD_ACUTE;
+               break;
+            case 0x005E:
+               javaDeadKeyCode = java_awt_event_KeyEvent_VK_DEAD_CIRCUMFLEX;
+               break;
+            case 0x007E:
+               javaDeadKeyCode = java_awt_event_KeyEvent_VK_DEAD_TILDE;
+               break;
+            case 0x02DC:
+               javaDeadKeyCode = java_awt_event_KeyEvent_VK_DEAD_TILDE;
+               break;
+            case 0x00AF:
+               javaDeadKeyCode = java_awt_event_KeyEvent_VK_DEAD_MACRON;
+               break;
+            case 0x02D8:
+               javaDeadKeyCode = java_awt_event_KeyEvent_VK_DEAD_BREVE;
+               break;
+            case 0x02D9:
+               javaDeadKeyCode = java_awt_event_KeyEvent_VK_DEAD_ABOVEDOT;
+               break;
+            case 0x00A8:
+               javaDeadKeyCode = java_awt_event_KeyEvent_VK_DEAD_DIAERESIS;
+               break;
+            case 0x02DA:
+               javaDeadKeyCode = java_awt_event_KeyEvent_VK_DEAD_ABOVERING;
+               break;
+            case 0x02DD:
+               javaDeadKeyCode = java_awt_event_KeyEvent_VK_DEAD_DOUBLEACUTE;
+               break;
+            case 0x02C7:
+               javaDeadKeyCode = java_awt_event_KeyEvent_VK_DEAD_CARON;
+               break;
+            case 0x00B8:
+               javaDeadKeyCode = java_awt_event_KeyEvent_VK_DEAD_CEDILLA;
+               break;
+            case 0x02DB:
+               javaDeadKeyCode = java_awt_event_KeyEvent_VK_DEAD_OGONEK;
+               break;
+            case 0x037A:
+               javaDeadKeyCode = java_awt_event_KeyEvent_VK_DEAD_IOTA;
+               break;
+            case 0x309B:
+               javaDeadKeyCode = java_awt_event_KeyEvent_VK_DEAD_VOICED_SOUND;
+               break;
+            case 0x309C:
+               javaDeadKeyCode = java_awt_event_KeyEvent_VK_DEAD_SEMIVOICED_SOUND;
+                break;
+        }
     }
 
     static JNF_CLASS_CACHE(jc_NSEvent, "sun/lwawt/macosx/NSEvent");
-    static JNF_CTOR_CACHE(jctor_NSEvent, jc_NSEvent, "(IISLjava/lang/String;Ljava/lang/String;)V");
+    static JNF_CTOR_CACHE(jctor_NSEvent, jc_NSEvent, "(IISLjava/lang/String;Ljava/lang/String;Ljava/lang/String;ZI)V");
     jobject jevent = JNFNewObject(env, jctor_NSEvent,
                                   [event type],
                                   [event modifierFlags],
                                   [event keyCode],
                                   characters,
-                                  charactersIgnoringModifiers);
+                                  charactersIgnoringModifiers,
+                                  charactersIgnoringModifiersAndShift,
+                                  isDeadKeyPressed,
+                                  javaDeadKeyCode
+                                  );
 
     static JNF_CLASS_CACHE(jc_PlatformView, "sun/lwawt/macosx/CPlatformView");
     static JNF_MEMBER_CACHE(jm_deliverKeyEvent, jc_PlatformView,
