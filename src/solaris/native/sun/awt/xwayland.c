@@ -2018,15 +2018,27 @@ xwl_handle_display_event(int fd,
 {
     struct xwl *xwl = (struct xwl *) data;
     char display_name[9];
-    int bytes;
+    int bytes_read = 0;
 
     if (!(mask & WL_EVENT_READABLE))
         return 0;
 
     display_name[0] = ':';
-    bytes = read(fd, &display_name[1], sizeof(display_name) - 1);
-    assert(bytes > 0);
-    display_name[bytes] = '\0';
+    do {
+      int bytes_left = sizeof(display_name) - bytes_read - 1;
+      int bytes;
+
+      if (!bytes_left)
+        break;
+
+      bytes = read(fd, &display_name[bytes_read + 1], bytes_left);
+      if (!bytes)
+        break;
+
+      bytes_read += bytes;
+    } while (display_name[bytes_read] != '\n');
+
+    display_name[bytes_read] = '\0';
     setenv("DISPLAY", display_name, 1);
 
     xwl_connect(xwl);
