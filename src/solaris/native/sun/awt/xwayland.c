@@ -182,7 +182,8 @@ struct xwl {
     xcb_screen_t *screen;
     xcb_window_t window;
     struct wl_list windows, unpaired_windows;
-    struct xwl_window *focus_window;
+    struct xwl_window *host_focus_window;
+    xcb_window_t focus_window;
     int32_t scale;
     union {
         const char *name;
@@ -259,6 +260,7 @@ xwl_window_update(struct xwl_window *window)
     struct wl_surface *surface;
     struct xwl *xwl = window->xwl;
     struct xwl_window *parent = NULL;
+    xcb_window_t parent_window = 0;
     uint32_t flags = 0;
 
     if (window->host_surface_id) {
@@ -296,8 +298,8 @@ xwl_window_update(struct xwl_window *window)
     assert(xwl->shell->internal);
 
     if (window->override_redirect) {
-      parent = xwl->focus_window;
-      flags = WL_SHELL_SURFACE_TRANSIENT_INACTIVE;
+        parent_window = xwl->focus_window;
+        flags = WL_SHELL_SURFACE_TRANSIENT_INACTIVE;
     } else {
         xcb_get_property_reply_t *reply =
             xcb_get_property_reply(xwl->connection,
@@ -309,15 +311,17 @@ xwl_window_update(struct xwl_window *window)
                                                     0,
                                                     1),
                                    NULL);
-        if (reply) {
-            uint32_t *xid = xcb_get_property_value(reply);
-            struct xwl_window *sibling;
+        if (reply)
+            parent_window = *((uint32_t *) xcb_get_property_value(reply));
+    }
 
-            wl_list_for_each(sibling, &xwl->windows, link) {
-                if (sibling->id == *xid) {
-                    parent = sibling;
-                    break;
-                }
+    if (parent_window) {
+        struct xwl_window *sibling;
+
+        wl_list_for_each(sibling, &xwl->windows, link) {
+            if (sibling->id == parent_window) {
+                parent = sibling;
+                break;
             }
         }
     }
@@ -1176,7 +1180,7 @@ xwl_keyboard_enter(void *data,
         if (window->host_surface_id == host_resource_id) {
             uint32_t values[1];
 
-            xwl->focus_window = window;
+            xwl->host_focus_window = window;
 
             if (window->override_redirect)
                return;
@@ -1211,10 +1215,10 @@ xwl_keyboard_leave(void *data,
 
     wl_keyboard_send_leave(host->resource, serial, host_surface->resource);
 
-    if (xwl->focus_window) {
+    if (xwl->host_focus_window) {
         uint32_t host_resource_id = wl_resource_get_id(host_surface->resource);
-        if (xwl->focus_window->host_surface_id == host_resource_id) {
-            xwl->focus_window = NULL;
+        if (xwl->host_focus_window->host_surface_id == host_resource_id) {
+            xwl->host_focus_window = NULL;
             xcb_set_input_focus(xwl->connection,
                                 XCB_INPUT_FOCUS_NONE,
                                 XCB_NONE,
@@ -1762,6 +1766,15 @@ xwl_handle_create_notify(struct xwl *xwl,
     window->override_redirect = event->override_redirect;
     window->shell_surface = NULL;
     wl_list_insert(&xwl->unpaired_windows, &window->link);
+    if (!event->override_redirect) {
+      uint32_t values[1];
+
+      values[0] = XCB_EVENT_MASK_FOCUS_CHANGE;
+      xcb_change_window_attributes(xwl->connection,
+                                   window->id,
+                                   XCB_CW_EVENT_MASK,
+                                   values);
+    }
 }
 
 static void
@@ -1770,8 +1783,10 @@ xwl_handle_destroy_notify(struct xwl *xwl,
 {
     struct xwl_window *window = xwl_lookup_window(xwl, event->window);
     if (window) {
-        if (xwl->focus_window == window)
-            xwl->focus_window = NULL;
+        if (xwl->host_focus_window == window)
+            xwl->host_focus_window = NULL;
+        if (xwl->focus_window == event->window)
+            xwl->focus_window = 0;
         if (window->shell_surface)
             wl_shell_surface_destroy(window->shell_surface);
         wl_list_remove(&window->link);
@@ -1868,6 +1883,17 @@ xwl_handle_client_message(struct xwl *xwl,
     }
 }
 
+static void
+xwl_handle_focus_in(struct xwl *xwl, xcb_focus_in_event_t *event)
+{
+    xwl->focus_window = event->event;
+}
+
+static void
+xwl_handle_focus_out(struct xwl *xwl, xcb_focus_out_event_t *event)
+{
+}
+
 static int
 xwl_handle_x_connection_event(int fd,
                               uint32_t mask,
@@ -1914,6 +1940,12 @@ xwl_handle_x_connection_event(int fd,
                 xwl_handle_client_message(
                     xwl, (xcb_client_message_event_t *) event);
                 break;
+            case XCB_FOCUS_IN:
+                xwl_handle_focus_in(xwl, (xcb_focus_in_event_t *) event);
+                break;
+            case XCB_FOCUS_OUT:
+                xwl_handle_focus_out(xwl, (xcb_focus_out_event_t *) event);
+                break;
             default:
                 break;
         }
@@ -1932,7 +1964,6 @@ xwl_connect(struct xwl *xwl)
 {
     const xcb_setup_t *setup;
     xcb_screen_iterator_t screen_iterator;
-    uint32_t mask;
     uint32_t values[1];
     xcb_void_cookie_t change_attributes_cookie, redirect_subwindows_cookie;
     xcb_generic_error_t *error;
@@ -1958,12 +1989,11 @@ xwl_connect(struct xwl *xwl)
     xwl->screen = screen_iterator.data;
 
     /* Select for substructure redirect. */
-    mask = XCB_CW_EVENT_MASK;
     values[0] = XCB_EVENT_MASK_SUBSTRUCTURE_NOTIFY |
                 XCB_EVENT_MASK_SUBSTRUCTURE_REDIRECT;
     change_attributes_cookie = xcb_change_window_attributes(xwl->connection,
                                                             xwl->screen->root,
-                                                            mask,
+                                                            XCB_CW_EVENT_MASK,
                                                             values);
 
     wl_event_loop_add_fd(wl_display_get_event_loop(xwl->host_display),
@@ -2066,7 +2096,8 @@ xwayland_run(pthread_barrier_t *barrier)
         .connection = NULL,
         .screen = NULL,
         .window = 0,
-        .focus_window = NULL,
+        .host_focus_window = NULL,
+        .focus_window = 0,
         .scale = 1,
         .atoms = {
             [ATOM_WM_S0] = {"WM_S0"},
