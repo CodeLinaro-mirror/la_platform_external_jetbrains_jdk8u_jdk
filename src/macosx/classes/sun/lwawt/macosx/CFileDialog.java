@@ -30,6 +30,7 @@ import java.awt.peer.*;
 import java.awt.BufferCapabilities.FlipContents;
 import java.awt.event.*;
 import java.awt.image.*;
+import java.lang.reflect.InvocationTargetException;
 import java.security.AccessController;
 import java.util.List;
 import java.io.*;
@@ -42,6 +43,8 @@ import sun.java2d.pipe.Region;
 import sun.lwawt.LWWindowPeer;
 import sun.security.action.GetBooleanAction;
 import sun.util.logging.PlatformLogger;
+
+import javax.swing.*;
 
 class CFileDialog implements FileDialogPeer {
 
@@ -143,35 +146,7 @@ class CFileDialog implements FileDialogPeer {
      * If the dialog doesn't have a file filter return true.
      */
     private boolean queryFilenameFilter(final String inFilename) {
-        AtomicBoolean ret = new AtomicBoolean(false);
-
-        final FilenameFilter ff = target.getFilenameFilter();
-        File fileObj = new File(inFilename);
-
-        // Directories are never filtered by the FileDialog.
-        if (!fileObj.isDirectory()) {
-            File directoryObj = new File(fileObj.getParent());
-            String nameOnly = fileObj.getName();
-            final Semaphore filesFilterSemaphore = new Semaphore(0);
-
-            new Thread("File filtering thread") {
-                @Override
-                public void run() {
-                    ret.set(ff.accept(directoryObj, nameOnly));
-                    filesFilterSemaphore.release();
-                }
-            }.start();
-
-            try {
-                filesFilterSemaphore.acquire();
-            } catch (InterruptedException e) {
-                if (log.isLoggable(PlatformLogger.Level.FINE)) {
-                    log.fine("Concurrency issues during files filtering: ", e);
-                }
-            }
-
-        }
-        return ret.get();
+        return true;
     }
 
     private native String[] nativeRunFileDialog(long ownerPtr, String title, int mode,
