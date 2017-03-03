@@ -310,9 +310,9 @@ final class CPlatformResponder {
 
         if (isISOControl) {
             characterToSendWithTheEvent = checkedChar;
-       }
-
-       characterToSendWithTheEvent = mapNsCharsToCompatibleWithJava(characterToSendWithTheEvent);
+       } else {
+            characterToSendWithTheEvent = mapNsCharsToCompatibleWithJava(characterToSendWithTheEvent);
+        }
 
        String stringWithChar = NSEvent.nsToJavaChar(characterToSendWithTheEvent, nsEvent.getModifierFlags());
        characterToSendWithTheEvent = stringWithChar == null ? KeyEvent.CHAR_UNDEFINED : stringWithChar.charAt(0);
@@ -323,6 +323,9 @@ final class CPlatformResponder {
             lastKeyPressCode = jkeyCode;
         }
 
+        if (0xF700 <= characterToSendWithTheEvent &&  characterToSendWithTheEvent <= 0xF8FF ) {
+            characterToSendWithTheEvent = KeyEvent.CHAR_UNDEFINED;
+        }
         eventNotifier.notifyKeyEvent(jeventType, when, jmodifiers,
                 jkeyCode, characterToSendWithTheEvent, jkeyLocation);
 

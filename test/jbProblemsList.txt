@@ -98,8 +98,11 @@ java/awt/Choice/ChoiceMouseWheelTest/ChoiceMouseWheelTest.java           generic
 # https://bugs.openjdk.java.net/browse/JDK-8169108
 java/awt/Choice/ItemStateChangeTest/ItemStateChangeTest.java             windows-all
 
-## https://bugs.openjdk.java.net/browse/JDK-8022152
-# java/awt/Choice/RemoveAllShrinkTest/RemoveAllShrinkTest.java             generic-all
+# https://bugs.openjdk.java.net/browse/JDK-8047703
+java/awt/Choice/RemoveAllShrinkTest/RemoveAllShrinkTest.java             generic-all
+
+# https://bugs.openjdk.java.net/browse/JDK-7105576
+java/awt/Component/F10TopToplevel/F10TopToplevel.html                    windows-all
 
 # https://bugs.openjdk.java.net/browse/JDK-8169104
 java/awt/Component/PaintAll/PaintAll.java                                windows-all
@@ -113,10 +116,12 @@ java/awt/Component/SetEnabledPerformance/SetEnabledPerformance.java      macosx-
 # https://bugs.openjdk.java.net/browse/JDK-8170261
 java/awt/Component/TreeLockDeadlock/TreeLockDeadlock.java                generic-all
 
-# https://bugs.openjdk.java.net/browse/JDK-8017456
-java/awt/DataFlavor/MissedHtmlAndRtfBug/MissedHtmlAndRtfBug.html         generic-all
+## https://bugs.openjdk.java.net/browse/JDK-8017456
+# the fix was integrated
+#java/awt/DataFlavor/MissedHtmlAndRtfBug/MissedHtmlAndRtfBug.html         generic-all
 
-# https://bugs.openjdk.java.net/browse/JDK-8081469
+## https://bugs.openjdk.java.net/browse/JDK-8081469
+# https://bugs.openjdk.java.net/browse/JDK-7054586
 java/awt/Dialog/MakeWindowAlwaysOnTop/MakeWindowAlwaysOnTop.java         generic-all
 
 # https://bugs.openjdk.java.net/browse/JDK-6990210
@@ -128,11 +133,14 @@ java/awt/EventDispatchThread/LoopRobustness/LoopRobustness.html          generic
 # https://bugs.openjdk.java.net/browse/JDK-8168390
 java/awt/EventDispatchThread/PreserveDispathThread/PreserveDispatchThread.java windows-all
 
+# https://bugs.openjdk.java.net/browse/JDK-7149081
+java/awt/FileDialog/FilenameFilterTest/FilenameFilterTest.html           generic-all
+
 # https://bugs.openjdk.java.net/browse/JDK-8029675
 java/awt/Focus/6981400/Test1.java                                        generic-all
 
-## https://bugs.openjdk.java.net/browse/JDK-6458497
-#java/awt/Focus/6981400/Test3.java                                        windows-all
+# https://bugs.openjdk.java.net/browse/JDK-8173264
+java/awt/Focus/6981400/Test3.java                                        generic-all
 
 ## https://bugs.openjdk.java.net/browse/JDK-8013611
 #java/awt/Focus/8013611/JDK8013611.java                                   windows-all
@@ -155,8 +163,7 @@ java/awt/Focus/AppletInitialFocusTest/AppletInitialFocusTest1.html       generic
 # https://bugs.openjdk.java.net/browse/JDK-6848407
 java/awt/Focus/AutoRequestFocusTest/AutoRequestFocusSetVisibleTest.java  generic-all
 
-# similar to
-# http://bugs.java.com/bugdatabase/view_bug.do?bug_id=6848406
+# https://bugs.openjdk.java.net/browse/JDK-6848406
 java/awt/Focus/AutoRequestFocusTest/AutoRequestFocusToFrontTest.java     generic-all
 
 # https://bugs.openjdk.java.net/browse/JDK-6829264
@@ -169,7 +176,7 @@ java/awt/Focus/ChoiceFocus/ChoiceFocus.java                              windows
 java/awt/Focus/ClearLwQueueBreakTest/ClearLwQueueBreakTest.java          generic-all
 
 # https://bugs.openjdk.java.net/browse/JDK-7124555
-java/awt/Focus/CloseDialogActivateOwnerTest/CloseDialogActivateOwnerTest.java macosx-all, linux-all
+java/awt/Focus/CloseDialogActivateOwnerTest/CloseDialogActivateOwnerTest.java generic-all
 
 # https://bugs.openjdk.java.net/browse/JDK-6986252
 java/awt/Focus/ConsumeNextKeyTypedOnModalShowTest/ConsumeNextKeyTypedOnModalShowTest.java generic-all
@@ -193,7 +200,7 @@ java/awt/Focus/NoAutotransferToDisabledCompTest/NoAutotransferToDisabledCompTest
 java/awt/Focus/NonFocusableWindowTest/NonfocusableOwnerTest.java         generic-all
 
 # https://bugs.openjdk.java.net/browse/JDK-8169110
-java/awt/Focus/OwnedWindowFocusIMECrashTest/OwnedWindowFocusIMECrashTest.java  windows-all
+java/awt/Focus/OwnedWindowFocusIMECrashTest/OwnedWindowFocusIMECrashTest.java  generic-all
 
 # https://bugs.openjdk.java.net/browse/JDK-8168294
 java/awt/Focus/ResetMostRecentFocusOwnerTest/ResetMostRecentFocusOwnerTest.java generic-all
@@ -223,13 +230,13 @@ java/awt/Focus/WindowIsFocusableAccessByThreadsTest/WindowIsFocusableAccessByThr
 # https://bugs.openjdk.java.net/browse/JDK-8169096
 java/awt/Focus/WrongKeyTypedConsumedTest/WrongKeyTypedConsumedTest.java windows-all
 
-# http://bugs.java.com/bugdatabase/view_bug.do?bug_id=6868690
+# https://bugs.openjdk.java.net/browse/JDK-6868690
 java/awt/FontClass/CreateFont/bigfont.html                           generic-all
 
-#http://bugs.java.com/bugdatabase/view_bug.do?bug_id=8076151
+# https://bugs.openjdk.java.net/browse/JDK-8076151
 java/awt/FontClass/CreateFont/fileaccess/FontFile.java               generic-all
 
-# http://bugs.java.com/bugdatabase/view_bug.do?bug_id=8080953
+# https://bugs.openjdk.java.net/browse/JDK-8080953
 java/awt/FontClass/DebugFonts.java                                   generic-all
 
 # https://bugs.openjdk.java.net/browse/JDK-8169111
@@ -272,8 +279,9 @@ java/awt/FullScreen/FullScreenInsets/FullScreenInsets.java           generic-all
 # https://bugs.openjdk.java.net/browse/JDK-8016241
 java/awt/FullScreen/SetFSWindow/FSFrame.java                         generic-all
 
-## https://bugs.openjdk.java.net/browse/JDK-7179526
-#java/awt/Graphics/LineClipTest.java                                  generic-all
+# https://bugs.openjdk.java.net/browse/JDK-7179526
+# fixed in 8_112
+java/awt/Graphics/LineClipTest.java                                  generic-all
 
 # https://bugs.openjdk.java.net/browse/JDK-8080084
 java/awt/Graphics2D/DrawString/DrawStringCrash.java                  generic-all
@@ -316,7 +324,8 @@ java/awt/LightweightDispatcher/LWDispatcherMemoryLeakTest.java       generic-all
 java/awt/List/FirstItemRemoveTest/FirstItemRemoveTest.html           windows-all
 
 ## https://bugs.openjdk.java.net/browse/JDK-6561487
-# java/awt/List/NofocusListDblClickTest/NofocusListDblClickTest.java   generic-all
+# https://bugs.openjdk.java.net/browse/JDK-7125471
+java/awt/List/NofocusListDblClickTest/NofocusListDblClickTest.java   generic-all
 
 # https://bugs.openjdk.java.net/browse/JDK-7037728
 java/awt/Menu/OpensWithNoGrab/OpensWithNoGrab.java                   linux-all
@@ -363,7 +372,8 @@ java/awt/Mouse/MouseComboBoxTest/MouseComboBoxTest.java              generic-all
 java/awt/Mouse/EnterExitEvents/DragWindowOutOfFrameTest.java         generic-all
 java/awt/Mouse/EnterExitEvents/DragWindowTest.java                   generic-all
 
-# https://bugs.openjdk.java.net/browse/JDK-7087869
+## https://bugs.openjdk.java.net/browse/JDK-7087869
+#fix was backported
 # https://bugs.openjdk.java.net/browse/JDK-8169534
 java/awt/Mouse/ExtraMouseClick/ExtraMouseClick.html                  generic-all
 
@@ -434,7 +444,7 @@ java/awt/SplashScreen/MultiResolutionSplash/MultiResolutionSplashTest.java gener
 
 # excluded from regular runs since the test was not run
 # see http://download.java.net/openjdk/testresults/8/
-java/awt/TextArea/Mixing/TextAreaMixing.java                         generic-all
+#java/awt/TextArea/Mixing/TextAreaMixing.java                         generic-all
 
 # https://bugs.openjdk.java.net/browse/JDK-8169533
 java/awt/TextField/SelectionInvisibleTest/SelectionInvisibleTest.java windows-all
@@ -454,6 +464,10 @@ java/awt/TrayIcon/PopupMenuLeakTest/PopupMenuLeakTest.java           generic-all
 
 # https://bugs.openjdk.java.net/browse/JDK-7107528
 java/awt/Robot/AcceptExtraMouseButtons/AcceptExtraMouseButtons.java  generic-all
+
+# https://bugs.openjdk.java.net/browse/JDK-7081594
+# fixed in 8_112
+java/awt/Window/AlwaysOnTop/AlwaysOnTopFieldTest.java                macosx-all
 
 # https://bugs.openjdk.java.net/browse/JDK-8169530
 java/awt/Window/AlwaysOnTop/TestAlwaysOnTopBeforeShow.java           windows-all
@@ -615,8 +629,9 @@ java/awt/print/PrinterJob/ExceptionTest.java                         generic-all
 java/awt/print/PrinterJob/ImagePrinting/NullClipARGB.java            generic-all
 java/awt/print/PrinterJob/PrtException.java                          generic-all
 
-# https://bugs.openjdk.java.net/browse/JDK-8172009
-java/awt/print/PaintSetEnabledDeadlock/PaintSetEnabledDeadlock.java  macosx-all
+## https://bugs.openjdk.java.net/browse/JDK-8172009
+# fix was backported
+#java/awt/print/PaintSetEnabledDeadlock/PaintSetEnabledDeadlock.java  macosx-all
 
 # https://bugs.openjdk.java.net/browse/JDK-8152944
 https://bugs.openjdk.java.net/browse/JDK-8152944
@@ -651,7 +666,9 @@ java/time/test/java/time/temporal/TestDateTimeValueRange.java        generic-all
 
 
 ## https://bugs.openjdk.java.net/browse/JDK-6560348
-# https://bugs.openjdk.java.net/browse/JDK-7146533
+## https://bugs.openjdk.java.net/browse/JDK-7146533
+# fix was backported
+# https://bugs.openjdk.java.net/browse/JDK-8144247
 java/awt/xembed/server/RunTestXEmbed.java                            generic-all
 
 ############################################################################
@@ -684,7 +701,9 @@ java/io/ByteArrayOutputStream/MaxCapacity.java                       generic-all
 
 # Test ignored: until 6492634 and 6501010 is fixed
 # http://bugs.java.com/view_bug.do?bug_id=6492634
+# https://bugs.openjdk.java.net/browse/JDK-6492634
 # http://bugs.java.com/view_bug.do?bug_id=6501010
+# https://bugs.openjdk.java.net/browse/JDK-6501010
 java/io/File/GetXSpace.java                                          generic-all
 
 # Test ignored: Test truncates system files when run as root, see 7042603
@@ -698,18 +717,23 @@ java/io/SystemInAvailable.java                                       generic-all
 
 # jdk_lang
 
+# https://bugs.openjdk.java.net/browse/JDK-8029891
+java/lang/ClassLoader/deadlock/GetResource.java                      generic-all
+
 # Test ignored: This test has huge memory requirements
 java/lang/StringBuilder/HugeCapacity.java                            generic-all
 
 # https://bugs.openjdk.java.net/browse/JDK-8072130
 java/lang/instrument/BootClassPath/BootClassPathTest.sh              macosx-all
 
-# Test ignored: until bug 6835233 dealt with
-# http://bugs.java.com/view_bug.do?bug_id=6835233
+## Test ignored: until bug 6835233 dealt with
+## http://bugs.java.com/view_bug.do?bug_id=6835233
+# https://bugs.openjdk.java.net/browse/JDK-8166026
 java/lang/instrument/ParallelTransformerLoader.sh                    generic-all
 
 # Test ignored: 8078602
 # http://bugs.java.com/view_bug.do?bug_id=8078602
+# https://bugs.openjdk.java.net/browse/JDK-8078602
 java/lang/invoke/LFCaching/LFGarbageCollectedTest.java               generic-all
 
 ############################################################################
@@ -749,11 +773,24 @@ com/sun/management/DiagnosticCommandMBean/DcmdMBeanPermissionsTest.java generic-
 
 # jdk_other
 
-# 6988950
-demo/jvmti/compiledMethodLoad/CompiledMethodLoadTest.java	generic-all
+# https://bugs.openjdk.java.net/browse/JDK-6988950
+demo/jvmti/compiledMethodLoad/CompiledMethodLoadTest.java	         generic-all
 
 # 7027502
 demo/jvmti/hprof/MonitorTest.java                               generic-all
+
+# The demos are a separate bundle, they require a build which has jdk/demo
+demo/jvmti/gctest/Gctest.java                                        generic-all
+demo/jvmti/heapTracker/HeapTrackerTest.java                          generic-all
+demo/jvmti/heapViewer/HeapViewerTest.java                            generic-all
+demo/jvmti/minst/MinstTest.java                                      generic-all
+demo/jvmti/mtrace/TraceJFrame.java                                   generic-all
+demo/jvmti/versionCheck/FailsWhenJvmtiVersionDiffers.java            generic-all
+demo/jvmti/waiters/WaitersTest.java                                  generic-all
+
+# https://bugs.openjdk.java.net/browse/JDK-8151352
+sample/chatserver/ChatTest.java                                      generic-all
+sample/mergesort/MergeSortTest.java                                  generic-all
 
 # 8027973
 javax/xml/jaxp/transform/jdk8004476/XSLTExFuncTest.java		windows-all
@@ -792,8 +829,9 @@ java/net/PortUnreachableException/OneExceptionOnly.java         windows-all
 sun/net/InetAddress/nameservice/simple/CacheTest.java		generic-all
 sun/net/InetAddress/nameservice/simple/DefaultCaching.java	generic-all
 
-# https://bugs.openjdk.java.net/browse/JDK-8041924
-sun/net/www/http/ChunkedOutputStream/checkError.java            linux-all
+## https://bugs.openjdk.java.net/browse/JDK-8041924
+# fix was backported
+#sun/net/www/http/ChunkedOutputStream/checkError.java            linux-all
 
 # https://bugs.openjdk.java.net/browse/JDK-8146257
 sun/net/www/protocol/jar/B4957695.java                          generic-all
@@ -898,6 +936,9 @@ sun/security/pkcs11/Secmod/AddPrivateKey.java                   solaris-all
 sun/security/pkcs11/ec/ReadCertificates.java                    solaris-all
 sun/security/pkcs11/ec/ReadPKCS12.java                          solaris-all
 sun/security/pkcs11/sslecc/ClientJSSEServerJSSE.java            solaris-all
+
+# https://bugs.openjdk.java.net/browse/JDK-8074580
+sun/security/pkcs11/rsa/TestKeyPairGenerator.java               generic-all
 
 # 7041639, Solaris DSA keypair generation bug
 java/security/KeyPairGenerator/SolarisShortDSA.java             solaris-all
@@ -1045,7 +1086,9 @@ javax/swing/JPopupMenu/7156657/bug7156657.java                       generic-all
 # https://bugs.openjdk.java.net/browse/JDK-8064920
 javax/swing/JRadioButton/8033699/bug8033699.java                     generic-all
 
-# https://bugs.openjdk.java.net/browse/JDK-8130430
+## https://bugs.openjdk.java.net/browse/JDK-8130430
+# fix was backported
+# https://bugs.openjdk.java.net/browse/JDK-8136371
 javax/swing/JRadioButton/8075609/bug8075609.java                     generic-all
 
 # https://bugs.openjdk.java.net/browse/JDK-8042381
@@ -1058,8 +1101,9 @@ javax/swing/JScrollBar/4708809/bug4708809.java                       generic-all
 ## https://bugs.openjdk.java.net/browse/JDK-8024407
 #javax/swing/JScrollBar/7163696/Test7163696.java                      macosx-all
 
-# https://bugs.openjdk.java.net/browse/JDK-8028618
-javax/swing/JScrollBar/bug4202954/bug4202954.java                    windows-all
+## https://bugs.openjdk.java.net/browse/JDK-8028618
+# fix was backported
+#javax/swing/JScrollBar/bug4202954/bug4202954.java                    windows-all
 
 # https://bugs.openjdk.java.net/browse/JDK-8169960
 javax/swing/JScrollPane/HorizontalMouseWheelOnShiftPressed/HorizontalMouseWheelOnShiftPressed.java windows-all
@@ -1134,7 +1178,9 @@ javax/swing/SpringLayout/4726194/bug4726194.java                     macosx-all
 # https://bugs.openjdk.java.net/browse/JDK-8172064
 javax/swing/SwingUtilities/4917669/bug4917669.java                   windows-all
 
-# https://bugs.openjdk.java.net/browse/JDK-7195187
+## https://bugs.openjdk.java.net/browse/JDK-7195187
+#fix was backported
+# https://bugs.openjdk.java.net/browse/JDK-8072110
 javax/swing/SwingUtilities/7088744/bug7088744.java                   generic-all
 
 # https://bugs.openjdk.java.net/browse/JDK-8079253
@@ -1146,8 +1192,9 @@ javax/swing/ToolTipManager/7123767/bug7123767.java                   generic-all
 # https://bugs.openjdk.java.net/browse/JDK-8167009
 javax/swing/ToolTipManager/Test6256140.java                          generic-all
 
-# https://bugs.openjdk.java.net/browse/JDK-8081764
-javax/swing/plaf/aqua/CustomComboBoxFocusTest.java                   generic-all
+## https://bugs.openjdk.java.net/browse/JDK-8081764
+# fix was backported
+#javax/swing/plaf/aqua/CustomComboBoxFocusTest.java                   generic-all
 
 # https://bugs.openjdk.java.net/browse/JDK-8042383
 javax/swing/plaf/basic/BasicMenuUI/4983388/bug4983388.java           generic-all
@@ -1155,7 +1202,9 @@ javax/swing/plaf/basic/BasicMenuUI/4983388/bug4983388.java           generic-all
 # https://bugs.openjdk.java.net/browse/JDK-8137101
 javax/swing/plaf/basic/BasicHTML/4251579/bug4251579.java             generic-all
 
-# https://bugs.openjdk.java.net/browse/JDK-8079450
+## https://bugs.openjdk.java.net/browse/JDK-8079450
+# fix was backported
+# https://bugs.openjdk.java.net/browse/JDK-8140237
 javax/swing/plaf/nimbus/8041642/bug8041642.java                      generic-all
 
 # https://bugs.openjdk.java.net/browse/JDK-8160438
@@ -1222,8 +1271,11 @@ javax/swing/JTextArea/4697612/bug4697612.java                        linux-all
 tools/pack200/CommandLineTests.java                             solaris-all, macosx-all
 tools/pack200/Pack200Test.java                                  solaris-all, macosx-all
 
-# 8007410
-tools/launcher/FXLauncherTest.java                              linux-all
+# https://bugs.openjdk.java.net/browse/JDK-8140611
+tools/pack200/UnpackerMemoryTest.java                           linux-all
+
+# https://bugs.openjdk.java.net/browse/JDK-8172782
+tools/launcher/FXLauncherTest.java                              generic-all
 
 ############################################################################
 
@@ -1249,7 +1301,8 @@ java/util/ResourceBundle/RestrictedBundleTest.java                   generic-all
 #Test ignored: 6876961
 java/util/ResourceBundle/Test4300693.java                            generic-all
 
-Test ignored: until 6842353 is resolved
+#Test ignored: until 6842353 is resolved
+# https://bugs.openjdk.java.net/browse/JDK-6842353
 java/util/WeakHashMap/GCDuringIteration.java                         generic-all
 
 # Test ignored: runs for hours and eats up 7 Gigabytes of disk space
@@ -1265,6 +1318,9 @@ sun/tools/jcmd/TestJcmdSanity.java				windows-all
 # 6456333
 sun/tools/jps/TestJpsJarRelative.java				generic-all
 
+# https://bugs.openjdk.java.net/browse/JDK-8165727
+sun/tools/jstatd/TestJstatdExternalRegistry.java                     generic-all
+
 ############################################################################
 
 # 1. cannot be executed under TC against Oracle JDK
@@ -1279,8 +1335,9 @@ sun/awt/datatransfer/SuplementaryCharactersTransferTest.java         generic-all
 # https://bugs.openjdk.java.net/browse/JDK-8142540
 sun/awt/dnd/8024061/bug8024061.java                                  linux-all
 
-# https://bugs.openjdk.java.net/browse/JDK-8042098
-sun/java2d/AcceleratedXORModeTest.java                               windows-all
+## https://bugs.openjdk.java.net/browse/JDK-8042098
+# fix was backported
+#sun/java2d/AcceleratedXORModeTest.java                               windows-all
 
 # https://bugs.openjdk.java.net/browse/JDK-8172888
 sun/java2d/DirectX/InfiniteValidationLoopTest/InfiniteValidationLoopTest.java windows-all
@@ -1364,6 +1421,9 @@ sun/security/ssl/sun/net/www/protocol/https/HttpsURLConnection/CloseKeepAliveCac
 # https://bugs.openjdk.java.net/browse/JDK-8171489
 sun/security/ssl/sun/net/www/protocol/https/HttpsURLConnection/B6216082.java linux-all
 
+# https://bugs.openjdk.java.net/browse/JDK-8160023
+sun/security/ssl/sun/net/www/protocol/https/HttpsURLConnection/PostThruProxyWithAuth.sh         generic-all
+
 # https://bugs.openjdk.java.net/browse/JDK-8160624
 sun/security/tools/keytool/printssl.sh                               windows-all
 
@@ -1428,6 +1488,7 @@ com/sun/nio/sctp/SctpMultiChannel/SocketOptionTests.java                        
 
 # https://bugs.openjdk.java.net/browse/JDK-8172887
 com/sun/awt/Translucency/WindowOpacity.java                                                     windows-all
+java/awt/DataFlavor/MissedHtmlAndRtfBug/MissedHtmlAndRtfBug.html
 java/awt/Focus/FocusEmbeddedFrameTest/FocusEmbeddedFrameTest.java                               windows-all
 java/awt/Mixing/MixingInHwPanel.java                                                            windows-all
 java/awt/dnd/NoFormatsCrashTest/NoFormatsCrashTest.html                                         windows-all
