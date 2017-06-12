@@ -26,6 +26,7 @@
 #include "awt.h"
 #include "awt_Toolkit.h"
 #include "awt_Component.h"
+#include "awt_Rectangle.h"
 #include "awt_Robot.h"
 #include "sun_awt_windows_WRobotPeer.h"
 #include "java_awt_event_InputEvent.h"
@@ -197,7 +198,7 @@ inline jint AwtRobot::WinToJavaPixel(USHORT r, USHORT g, USHORT b)
     return value;
 }
 
-void AwtRobot::GetRGBPixels(jint x, jint y, jint width, jint height, jintArray pixelArray)
+jintArray AwtRobot::GetRGBPixels(jobject bounds) // bounds is IN/OUT param
 {
     DASSERT(width > 0 && height > 0);
 
@@ -208,6 +209,23 @@ void AwtRobot::GetRGBPixels(jint x, jint y, jint width, jint height, jintArray p
     HPALETTE hOldPalette = NULL;
     JNIEnv *env = (JNIEnv *)JNU_GetEnv(jvm, JNI_VERSION_1_2);
 
+    jint x = env->GetIntField(bounds, AwtRectangle::xID);
+    jint y = env->GetIntField(bounds, AwtRectangle::yID);
+    jint width = env->GetIntField(bounds, AwtRectangle::widthID);
+    jint height = env->GetIntField(bounds, AwtRectangle::heightID);
+
+    AwtWin32GraphicsDevice* device = AwtWin32GraphicsDevice::GetDeviceByBounds(RECT_BOUNDS(x, y, width, height));
+    x = (device == NULL) ? x : device->ScaleUpDX(x);
+    y = (device == NULL) ? y : device->ScaleUpDY(y);
+    width = (device == NULL) ? width : device->ScaleUpX(width);
+    height = (device == NULL) ? height : device->ScaleUpY(height);
+
+    // set the device bounds to return
+    env->SetIntField(bounds, AwtRectangle::xID, x);
+    env->SetIntField(bounds, AwtRectangle::yID, y);
+    env->SetIntField(bounds, AwtRectangle::widthID, width);
+    env->SetIntField(bounds, AwtRectangle::heightID, height);
+
     // create an offscreen bitmap
     hbitmap = ::CreateCompatibleBitmap(hdcScreen, width, height);
     if (hbitmap == NULL) {
@@ -215,30 +233,16 @@ void AwtRobot::GetRGBPixels(jint x, jint y, jint width, jint height, jintArray p
     }
     hOldBitmap = (HBITMAP)::SelectObject(hdcMem, hbitmap);
 
-    // REMIND: not multimon-friendly...
-    int primaryIndex = AwtWin32GraphicsDevice::GetDefaultDeviceIndex();
-    hOldPalette =
-        AwtWin32GraphicsDevice::SelectPalette(hdcMem, primaryIndex);
-    AwtWin32GraphicsDevice::RealizePalette(hdcMem, primaryIndex);
-
-    Devices::InstanceAccess devices;
-    AwtWin32GraphicsDevice *device = devices->GetDevice(primaryIndex);
-    int sWidth = (device == NULL) ? width : device->ScaleUpX(width);
-    int sHeight = (device == NULL) ? height : device->ScaleUpY(height);
+    int index = (device == NULL) ? AwtWin32GraphicsDevice::GetDefaultDeviceIndex() : device->GetDeviceIndex();
+    hOldPalette = AwtWin32GraphicsDevice::SelectPalette(hdcMem, index);
+    AwtWin32GraphicsDevice::RealizePalette(hdcMem, index);
 
     // copy screen image to offscreen bitmap
     // CAPTUREBLT flag is required to capture WS_EX_LAYERED windows' contents
     // correctly on Win2K/XP
-    if (width == sWidth && height == sHeight) {
-        VERIFY(::BitBlt(hdcMem, 0, 0, width, height, hdcScreen, x, y,
-               SRCCOPY | CAPTUREBLT) != 0);
-    } else {
-        int sX = (device == NULL) ? x : device->ScaleUpDX(x);
-        int sY = (device == NULL) ? y : device->ScaleUpDY(y);
-        VERIFY(::StretchBlt(hdcMem, 0, 0, width, height,
-               hdcScreen, sX, sY, sWidth, sHeight,
-               SRCCOPY | CAPTUREBLT) != 0);
-    }
+    VERIFY(::StretchBlt(hdcMem, 0, 0, width, height,
+           hdcScreen, x, y, width, height,
+           SRCCOPY | CAPTUREBLT) != 0);
 
     static const int BITS_PER_PIXEL = 32;
     static const int BYTES_PER_PIXEL = BITS_PER_PIXEL/8;
@@ -293,7 +297,9 @@ void AwtRobot::GetRGBPixels(jint x, jint y, jint width, jint height, jintArray p
         *prgbq = *( (RGBQUAD *)(&jpixel) );
     }
 
-    // copy pixels into Java array
+    jintArray pixelArray = env->NewIntArray(numPixels);
+
+// copy pixels into Java array
     env->SetIntArrayRegion(pixelArray, 0, numPixels, (jint *)pixelData);
     delete pinfo;
 
@@ -305,6 +311,8 @@ void AwtRobot::GetRGBPixels(jint x, jint y, jint width, jint height, jintArray p
     ::DeleteObject(hbitmap);
     ::DeleteDC(hdcMem);
     ::DeleteDC(hdcScreen);
+
+    return pixelArray;
 }
 
 void AwtRobot::KeyPress( jint jkey )
@@ -412,14 +420,14 @@ JNIEXPORT void JNICALL Java_sun_awt_windows_WRobotPeer_mouseWheel(
     CATCH_BAD_ALLOC;
 }
 
-JNIEXPORT void JNICALL Java_sun_awt_windows_WRobotPeer_getRGBPixels(
-    JNIEnv *env, jobject self, jint x, jint y, jint width, jint height, jintArray pixelArray)
+JNIEXPORT jintArray JNICALL Java_sun_awt_windows_WRobotPeer_getRGBPixels(
+    JNIEnv *env, jobject self, jobject bounds)
 {
     TRY;
 
-    AwtRobot::GetRobot(self)->GetRGBPixels(x, y, width, height, pixelArray);
+    return AwtRobot::GetRobot(self)->GetRGBPixels(bounds);
 
-    CATCH_BAD_ALLOC;
+    CATCH_BAD_ALLOC_RET(NULL);
 }
 
 JNIEXPORT void JNICALL Java_sun_awt_windows_WRobotPeer_keyPress(

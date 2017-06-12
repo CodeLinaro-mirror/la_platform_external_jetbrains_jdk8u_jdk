@@ -27,6 +27,7 @@
 
 #import <JavaNativeFoundation/JavaNativeFoundation.h>
 #import <JavaRuntimeSupport/JavaRuntimeSupport.h>
+#import "jni_util.h"
 
 
 #import "ThreadUtilities.h"
@@ -117,9 +118,9 @@ AWT_ASSERT_APPKIT_THREAD;
             remoteLayer.parentLayer = parentLayer;
             remoteLayer.remoteLayer = NULL;
             remoteLayer.jrsRemoteLayer = [remoteLayer createRemoteLayerBoundTo:JRSRemotePort];
-            CFRetain(remoteLayer);  // REMIND
+            [remoteLayer retain];  // REMIND
             remoteLayer.frame = CGRectMake(0, 0, 720, 500); // REMIND
-            CFRetain(remoteLayer.jrsRemoteLayer); // REMIND
+            [remoteLayer.jrsRemoteLayer retain]; // REMIND
             int layerID = [remoteLayer.jrsRemoteLayer layerID];
             NSLog(@"layer id to send = %d", layerID);
             sendLayerID(layerID);
@@ -363,11 +364,17 @@ AWT_ASSERT_APPKIT_THREAD;
     [self deliverJavaKeyEventHelper: newEvent];
 }
 
+static const int COCOA_KEYCODE_US_BACKSLASH = 44;
+
 - (BOOL) performKeyEquivalent: (NSEvent *) event {
 
-    if ([event keyCode] == 0) return NO;
-
-    if ([event keyCode] == 24 && [[event characters] isEqual:@"+"]) {
+    // French keyboard layouts invoke the method several times
+    // with '+' character, but '/' keycode. Correct character
+    // is passed into the method ony once.
+    // Current keyboard layout status call could be quite expensive.
+    // We assume that where are no keyboards that actually use
+    // the improper combination
+    if ([event keyCode] == COCOA_KEYCODE_US_BACKSLASH && [[event characters] isEqual:@"+"]) {
         return 0;
     }
 
@@ -453,10 +460,7 @@ AWT_ASSERT_APPKIT_THREAD;
                                   deltaY,
                                   deltaX,
                                   [AWTToolkit scrollStateWithEvent: event]);
-    if (jEvent == nil) {
-        // Unable to create event by some reason.
-        return;
-    }
+    CHECK_NULL(jEvent);
 
     AWTWindow *awtWindow = (AWTWindow*)[event window];
 
@@ -645,9 +649,16 @@ AWT_ASSERT_APPKIT_THREAD;
         }
     }
 
+    jstring oldCharacters = NULL;
+    jstring oldCharactersIgnoringModifiers = NULL;
+    if ([event type] != NSFlagsChanged) {
+        oldCharacters = JNFNSToJavaString(env, [event characters]);
+        oldCharactersIgnoringModifiers = JNFNSToJavaString(env, [event charactersIgnoringModifiers]);
+    }
     static JNF_CLASS_CACHE(jc_NSEvent, "sun/lwawt/macosx/NSEvent");
-    static JNF_CTOR_CACHE(jctor_NSEvent, jc_NSEvent, "(IISLjava/lang/String;Ljava/lang/String;Ljava/lang/String;ZI)V");
-    jobject jevent = JNFNewObject(env, jctor_NSEvent,
+    static JNF_CTOR_CACHE(jctor_NSEvent, jc_NSEvent,
+    "(IISLjava/lang/String;Ljava/lang/String;Ljava/lang/String;ZILjava/lang/String;Ljava/lang/String;)V");
+    jobject jEvent = JNFNewObject(env, jctor_NSEvent,
                                   [event type],
                                   [event modifierFlags],
                                   [event keyCode],
@@ -655,8 +666,11 @@ AWT_ASSERT_APPKIT_THREAD;
                                   charactersIgnoringModifiers,
                                   charactersIgnoringModifiersAndShift,
                                   isDeadKeyPressed,
-                                  javaDeadKeyCode
+                                  javaDeadKeyCode,
+                                  oldCharacters,
+                                  oldCharactersIgnoringModifiers
                                   );
+    CHECK_NULL(jEvent);
 
     static JNF_CLASS_CACHE(jc_PlatformView, "sun/lwawt/macosx/CPlatformView");
     static JNF_MEMBER_CACHE(jm_deliverKeyEvent, jc_PlatformView,
@@ -664,13 +678,14 @@ AWT_ASSERT_APPKIT_THREAD;
 
     jobject jlocal = (*env)->NewLocalRef(env, m_cPlatformView);
     if (!(*env)->IsSameObject(env, jlocal, NULL)) {
-        JNFCallVoidMethod(env, jlocal, jm_deliverKeyEvent, jevent);
+        JNFCallVoidMethod(env, jlocal, jm_deliverKeyEvent, jEvent);
         (*env)->DeleteLocalRef(env, jlocal);
     }
 
     if (characters != NULL) {
         (*env)->DeleteLocalRef(env, characters);
     }
+    (*env)->DeleteLocalRef(env, jEvent);
 }
 
 -(void) deliverResize: (NSRect) rect {
@@ -1543,12 +1558,9 @@ JNF_COCOA_ENTER(env);
     [ThreadUtilities performOnMainThreadWaiting:YES block:^(){
 
         CALayer *windowLayer = jlong_to_ptr(windowLayerPtr);
-        AWTView *view = [[AWTView alloc] initWithRect:rect
-                                         platformView:cPlatformView
-                                         windowLayer:windowLayer];
-        CFRetain(view);
-        [view release]; // GC
-        newView = view;
+        newView = [[AWTView alloc] initWithRect:rect
+                                   platformView:cPlatformView
+                                    windowLayer:windowLayer];
     }];
 
 JNF_COCOA_EXIT(env);

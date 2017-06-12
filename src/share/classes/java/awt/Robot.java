@@ -434,14 +434,15 @@ public class Robot {
         int pixels[];
         int[] bandmasks = new int[3];
 
-        pixels = peer.getRGBPixels(screenRect);
+        Rectangle devScreenRect = screenRect.getBounds();
+        pixels = peer.getRGBPixels(devScreenRect); // devScreenRect is IN/OUT param
         buffer = new DataBufferInt(pixels, pixels.length);
 
         bandmasks[0] = screenCapCM.getRedMask();
         bandmasks[1] = screenCapCM.getGreenMask();
         bandmasks[2] = screenCapCM.getBlueMask();
 
-        raster = Raster.createPackedRaster(buffer, screenRect.width, screenRect.height, screenRect.width, bandmasks, null);
+        raster = Raster.createPackedRaster(buffer, devScreenRect.width, devScreenRect.height, devScreenRect.width, bandmasks, null);
         SunWritableRaster.makeTrackable(buffer);
 
         image = new BufferedImage(screenCapCM, raster, false, null);

@@ -203,9 +203,6 @@ static void (*fp_gdk_draw_rectangle)(GdkDrawable*, GdkGC*, gboolean,
         gint, gint, gint, gint);
 static GdkPixbuf *(*fp_gdk_pixbuf_new)(GdkColorspace colorspace,
         gboolean has_alpha, int bits_per_sample, int width, int height);
-static GdkPixbuf *(*fp_gdk_pixbuf_get_from_drawable)(GdkPixbuf *dest,
-        GdkDrawable *src, GdkColormap *cmap, int src_x, int src_y,
-        int dest_x, int dest_y, int width, int height);
 static void (*fp_gdk_drawable_get_size)(GdkDrawable *drawable,
         gint* width, gint* height);
 
@@ -643,8 +640,21 @@ gboolean gtk2_load(JNIEnv *env)
         fp_g_param_spec_int = dl_symbol("g_param_spec_int");
         fp_g_object_get = dl_symbol("g_object_get");
         fp_g_object_set = dl_symbol("g_object_set");
+        fp_g_unlink = dl_symbol("g_unlink");
+        fp_g_file_open_tmp = dl_symbol("g_file_open_tmp");
+
+        if (fp_gtk_check_version(2, 24, 0) == NULL) {
+            fp_g_variant_new = dl_symbol("g_variant_new");
+            fp_g_variant_get = dl_symbol("g_variant_get");
+            fp_g_variant_unref = dl_symbol("g_variant_unref");
+            fp_g_dbus_connection_call_sync = 
+                dl_symbol("g_dbus_connection_call_sync");
+            fp_g_bus_get_sync = dl_symbol("g_bus_get_sync");
+        }
 
         /* GDK */
+        fp_gdk_get_default_root_window =
+            dl_symbol("gdk_get_default_root_window");
         fp_gdk_pixmap_new = dl_symbol("gdk_pixmap_new");
         fp_gdk_pixbuf_get_from_drawable =
             dl_symbol("gdk_pixbuf_get_from_drawable");
@@ -669,6 +679,8 @@ gboolean gtk2_load(JNIEnv *env)
                 dl_symbol("gdk_pixbuf_get_bits_per_sample");
         fp_gdk_pixbuf_get_n_channels =
                 dl_symbol("gdk_pixbuf_get_n_channels");
+        fp_gdk_pixbuf_get_colorspace =
+                dl_symbol("gdk_pixbuf_get_colorspace");
 
         /* GTK painting */
         fp_gtk_init_check = dl_symbol("gtk_init_check");

@@ -43,6 +43,12 @@ public class TCChartReporter {
 
     private static FileSystem defaultFileSystem = FileSystems.getDefault();
 
+    private static double getMeasurementError(String testCaseName, String osName) {
+        if (testCaseName.contains("text.Rendering.tests.drawString") && osName.toLowerCase().contains("lin")  )
+            return 0.18;
+        return 0.1;
+    }
+
     /**
      * Level at which tests are grouped to be displayed in summary
      */
@@ -123,15 +129,18 @@ public class TCChartReporter {
 
                     System.out.println("##teamcity[buildStatisticValue key='" + OJRname + "." + curTestName
                             + "' value='" + decimalFormat.format(value) + "']\n");
+                    System.out.println("key='" + OJRname + "." + curTestName
+                            + "' value=" + decimalFormat.format(value) + "\n");
                     if (rememberReference) {
                         referenceValues.put(curTestName, value);
                     } else {
                         double refValue = referenceValues.getOrDefault(curTestName, 0.);
-                        if ((refValue - value) >= refValue * 0.1) {
+                        if (Math.abs(value/refValue - 1) >= getMeasurementError(curTestName, OJRname)) {
+                            System.err.println(OJRname);
                             System.err.println(curTestName);
                             System.err.println("\treferenceValue=" + refValue);
                             System.err.println("\t   actualValue=" + value);
-                            System.err.println("\t          diff:" + (Math.abs(1 - value / refValue) * 100));
+                            System.err.println("\t          diff:" + ((value / refValue - 1) * 100));
                             testFailed = true;
                         }
                     }
@@ -217,7 +226,7 @@ public class TCChartReporter {
         List<Path> jbsdkFiles, openjdkFiles;
 
         try {
-            jbsdkFiles = listResFiles(directoryToResFiles, "*{jbsdk}*.{res}");
+            jbsdkFiles = listResFiles(directoryToResFiles, "*{jbsdk,jbre}*.{res}");
             openjdkFiles = listResFiles(directoryToResFiles, "*{openjdk}*.{res}");
         } catch (IOException e) {
             e.printStackTrace();

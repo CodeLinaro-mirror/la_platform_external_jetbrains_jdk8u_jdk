@@ -35,6 +35,7 @@ import java.awt.GraphicsEnvironment;
 import java.awt.Insets;
 import java.awt.Rectangle;
 import java.awt.Toolkit;
+import java.awt.EventQueue;
 import java.awt.font.TextAttribute;
 import java.awt.image.BufferedImage;
 import java.awt.peer.ComponentPeer;
@@ -83,11 +84,13 @@ public abstract class SunGraphicsEnvironment extends GraphicsEnvironment
     private static Font defaultFont;
 
     private static final boolean uiScaleEnabled;
+    private static volatile Boolean uiScaleOn;
     private static final double debugScale;
 
     static {
         uiScaleEnabled = "true".equals(AccessController.doPrivileged(
                 new GetPropertyAction("sun.java2d.uiScale.enabled", "false")));
+        if (!uiScaleEnabled) uiScaleOn = false;
         debugScale = uiScaleEnabled ? getScaleFactor("sun.java2d.uiScale") : -1;
     }
 
@@ -356,18 +359,33 @@ public abstract class SunGraphicsEnvironment extends GraphicsEnvironment
     }
 
     /**
+     * Whether the ui-scale functionality is natively enabled.
+     *
      * [tav] todo: Temp, until fractional scale is supported well enough.
      *             Called via reflection from the client code.
+     *             Called via JNI from Toolkit.
      */
-    protected boolean isUIScaleOn() {
-        // [tav] check if native JDK scaled up any of the displays
-        for (GraphicsDevice d : getScreenDevices()) {
-            if (d.getDefaultConfiguration().getDefaultTransform().getScaleX() > 1 ||
-                d.getDefaultConfiguration().getDefaultTransform().getScaleY() > 1) {
-                return true;
+    public static boolean isUIScaleOn() {
+        return isUIScaleOn(null);
+    }
+
+    protected static boolean isUIScaleOn(GraphicsEnvironment ge) {
+        if (uiScaleOn != null) return uiScaleOn;
+
+        assert EventQueue.isDispatchThread(); // must be initialized on EDT
+
+        GraphicsEnvironment env = (ge == null ? getLocalGraphicsEnvironment() : ge);
+
+        if (!GraphicsEnvironment.isHeadless()) {
+            for (GraphicsDevice d : env.getScreenDevices()) {
+                if (d.getDefaultConfiguration().getDefaultTransform().getScaleX() > 1 ||
+                    d.getDefaultConfiguration().getDefaultTransform().getScaleY() > 1)
+                {
+                    return uiScaleOn = true;
+                }
             }
         }
-        return false;
+        return uiScaleOn = false;
     }
 
     public static double getDebugScale() {
