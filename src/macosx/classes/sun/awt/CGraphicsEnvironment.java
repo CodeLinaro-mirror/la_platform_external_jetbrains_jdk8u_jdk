@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2011, 2013, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2011, 2017, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -27,8 +27,10 @@ package sun.awt;
 
 import java.awt.*;
 import java.util.*;
+import java.util.concurrent.Callable;
 
 import sun.java2d.*;
+import sun.lwawt.macosx.CThreading;
 
 /**
  * This is an implementation of a GraphicsEnvironment object for the default
@@ -95,6 +97,10 @@ public final class CGraphicsEnvironment extends SunGraphicsEnvironment {
 
     /** Available CoreGraphics displays. */
     private final Map<Integer, CGraphicsDevice> devices = new HashMap<>(5);
+    /**
+     * The key in the {@link #devices} for the main display.
+     */
+    private int mainDisplayID;
 
     /** Reference to the display reconfiguration callback context. */
     private final long displayReconfigContext;
@@ -124,15 +130,18 @@ public final class CGraphicsEnvironment extends SunGraphicsEnvironment {
      * @param displayId CoreGraphics displayId
      * @param removed   true if displayId was removed, false otherwise.
      */
+    @SuppressWarnings("unused")
     void _displayReconfiguration(final int displayId, final boolean removed) {
         synchronized (this) {
+            // We don't need to switch to AppKit, we're already there
+            mainDisplayID = getMainDisplayID();
             if (removed && devices.containsKey(displayId)) {
                 final CGraphicsDevice gd = devices.remove(displayId);
-                gd.invalidate(getMainDisplayID());
+                gd.invalidate(mainDisplayID);
                 gd.displayChanged();
             }
         }
-        initDevices();
+        initDevices(mainDisplayID);
     }
 
     @Override
@@ -147,33 +156,65 @@ public final class CGraphicsEnvironment extends SunGraphicsEnvironment {
     /**
      * (Re)create all CGraphicsDevices, reuses a devices if it is possible.
      */
+    private void initDevices(int mainDisplID) {
+        synchronized (this) {
+            mainDisplayID = mainDisplID;
+            createDevices();
+        }
+        displayChanged();
+    }
+
     private void initDevices() {
         synchronized (this) {
-            final Map<Integer, CGraphicsDevice> old = new HashMap<>(devices);
-            devices.clear();
-
-            int mainID = getMainDisplayID();
 
             // initialization of the graphics device may change
             // list of displays on hybrid systems via an activation
             // of discrete video.
             // So, we initialize the main display first, and then
             // retrieve actual list of displays.
-            if (!old.containsKey(mainID)) {
-                old.put(mainID, new CGraphicsDevice(mainID));
+
+            try {
+                mainDisplayID = CThreading.privilegedExecuteOnAppKit(
+                        CGraphicsEnvironment::getMainDisplayID);
+            } catch (RuntimeException e) {
+                throw e;
+            } catch (Exception e) {
+                throw new RuntimeException("Could not get main display ID: " +
+                        e.getMessage() );
             }
 
-            for (final int id : getDisplayIDs()) {
-                devices.put(id, old.containsKey(id) ? old.get(id)
-                                                    : new CGraphicsDevice(id));
-            }
+            createDevices();
+
         }
         displayChanged();
     }
 
+    private void createDevices() {
+        final Map<Integer, CGraphicsDevice> old = new HashMap<>(devices);
+        devices.clear();
+
+        if (!old.containsKey(mainDisplayID)) {
+            old.put(mainDisplayID, new CGraphicsDevice(mainDisplayID));
+        }
+        int[] displayIDs;
+        try {
+            displayIDs = CThreading.privilegedExecuteOnAppKit(
+                    CGraphicsEnvironment::getDisplayIDs);
+        } catch (RuntimeException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new RuntimeException("Could not get display IDs: " +
+                    e.getMessage());
+        }
+
+        for (final int id : displayIDs) {
+            devices.put(id, old.containsKey(id) ? old.get(id)
+                                                : new CGraphicsDevice(id));
+        }
+    }
+
     @Override
     public synchronized GraphicsDevice getDefaultScreenDevice() throws HeadlessException {
-        final int mainDisplayID = getMainDisplayID();
         CGraphicsDevice d = devices.get(mainDisplayID);
         if (d == null) {
             // we do not expect that this may happen, the only response

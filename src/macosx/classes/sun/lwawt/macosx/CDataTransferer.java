@@ -27,14 +27,9 @@
 package sun.lwawt.macosx;
 
 import java.awt.*;
-import java.awt.image.*;
 
 import java.io.*;
-import java.net.URI;
-import java.net.URISyntaxException;
 import java.net.URL;
-import java.text.Normalizer;
-import java.text.Normalizer.Form;
 import java.util.*;
 
 import java.awt.datatransfer.*;
@@ -147,8 +142,7 @@ public class CDataTransferer extends DataTransferer {
             String separator = System.getProperty("line.separator");
             StringBuilder sb = new StringBuilder();
             if(strings.length > 0) {
-                sb.append(strings[0]);
-                for(int i = 1; i < strings.length; i++) {
+                for(int i = 0; i < strings.length; i++) {
                     sb.append(strings[i]);
                     sb.append(separator);
                 }
@@ -158,8 +152,6 @@ public class CDataTransferer extends DataTransferer {
             // regular string that allows to translate data to target represantation
             // class by base method
             format = CF_STRING;
-        } else if (format == CF_STRING) {
-            bytes = Normalizer.normalize(new String(bytes, "UTF8"), Form.NFC).getBytes("UTF8");
         }
 
         return super.translateBytes(bytes, flavor, format, transferable);
