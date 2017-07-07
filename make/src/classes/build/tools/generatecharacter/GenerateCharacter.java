@@ -1808,6 +1808,7 @@ OUTER:  for (int i = 0; i < n; i += m) {
         commentStart = (Csyntax ? "/*" : "//");
         commentEnd = (Csyntax ? " */" : "");
         commandLineDescription = desc.toString();
+        commandLineDescription = "java GenerateCharacter";
     }
 
     private static void searchBins(long[] map, int binsOccupied) throws Exception {
