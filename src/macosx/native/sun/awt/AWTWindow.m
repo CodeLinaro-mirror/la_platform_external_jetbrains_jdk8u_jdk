@@ -274,20 +274,6 @@ AWT_NS_WINDOW_IMPLEMENTATION
             [self.nsWindow setCollectionBehavior:NSWindowCollectionBehaviorDefault];
         }
     }
-
-/*    Class* nsAppearanceClass = NSClassFromString(@"NSAppearance");
-
-    if (nsAppearanceClass != nil) {
-        if (IS(self.styleBits, DARK)) {
-            id darkAppearanceObject = [nsAppearanceClass appearanceNamed:@"NSAppearanceNameVibrantDark"];
-            [self.nsWindow setAppearance:darkAppearanceObject];
-        } else if (IS(self.styleBits, LIGHT)) {
-            id lightAppearanceObject = [nsAppearanceClass appearanceNamed:@"NSAppearanceNameVibrantLight"];
-            [self.nsWindow setAppearance:lightAppearanceObject];
-        } else {
-            [self.nsWindow setAppearance:nil];
-        }
-    }*/
 }
 
 - (id) initWithPlatformWindow:(JNFWeakJObjectWrapper *)platformWindow
@@ -354,63 +340,9 @@ AWT_ASSERT_APPKIT_THREAD;
     return [window isKindOfClass: [AWTWindow_Panel class]] || [window isKindOfClass: [AWTWindow_Normal class]];
 }
 
-// Retrieves the list of possible window layers (levels)
-+ (NSArray*) getWindowLayers {
-    static NSArray *windowLayers;
-    static dispatch_once_t token;
-
-    // Initialize the list of possible window layers
-    dispatch_once(&token, ^{
-        // The layers are ordered from front to back, (i.e. the toppest one is the first)
-        windowLayers = [NSArray arrayWithObjects:
-                            [NSNumber numberWithInt:CGWindowLevelForKey(kCGPopUpMenuWindowLevelKey)],
-                            [NSNumber numberWithInt:CGWindowLevelForKey(kCGFloatingWindowLevelKey)],
-                            [NSNumber numberWithInt:CGWindowLevelForKey(kCGNormalWindowLevelKey)],
-                            nil
-                       ];
-        [windowLayers retain];
-    });
-    return windowLayers;
-}
-
-
 // returns id for the topmost window under mouse
 + (NSInteger) getTopmostWindowUnderMouseID {
-    NSInteger result = -1;
-
-    NSArray *windowLayers = [AWTWindow getWindowLayers];
-    // Looking for the window under mouse starting from the toppest layer
-    for (NSNumber *layer in windowLayers) {
-        result = [AWTWindow getTopmostWindowUnderMouseIDImpl:[layer integerValue]];
-        if (result != -1) {
-            break;
-        }
-    }
-    return result;
-}
-
-+ (NSInteger) getTopmostWindowUnderMouseIDImpl:(NSInteger)windowLayer {
-    NSInteger result = -1;
-
-    NSRect screenRect = [[NSScreen mainScreen] frame];
-    NSPoint nsMouseLocation = [NSEvent mouseLocation];
-    CGPoint cgMouseLocation = CGPointMake(nsMouseLocation.x, screenRect.size.height - nsMouseLocation.y);
-
-    NSMutableArray *windows = (NSMutableArray *)CGWindowListCopyWindowInfo(kCGWindowListOptionOnScreenOnly | kCGWindowListExcludeDesktopElements, kCGNullWindowID);
-
-    for (NSDictionary *window in windows) {
-        NSInteger layer = [[window objectForKey:(id)kCGWindowLayer] integerValue];
-        if (layer == windowLayer) {
-            CGRect rect;
-            CGRectMakeWithDictionaryRepresentation((CFDictionaryRef)[window objectForKey:(id)kCGWindowBounds], &rect);
-            if (CGRectContainsPoint(rect, cgMouseLocation)) {
-                result = [[window objectForKey:(id)kCGWindowNumber] integerValue];
-                break;
-            }
-        }
-    }
-    [windows release];
-    return result;
+    return [NSWindow windowNumberAtPoint:[NSEvent mouseLocation] belowWindowWithWindowNumber:kCGNullWindowID];
 }
 
 // checks that this window is under the mouse cursor and this point is not overlapped by others windows
@@ -1041,6 +973,8 @@ JNF_COCOA_ENTER(env);
         }
 
         window.styleBits = newBits;
+
+        [nsWindow setTitlebarAppearsTransparent:IS(window.styleBits, TRANSPARENT_TITLEBAR)];
 
         Class* nsAppearanceClass = NSClassFromString(@"NSAppearance");
 
