@@ -39,6 +39,7 @@
 #include "awt_BitmapUtil.h"
 #include "awt_IconCursor.h"
 #include "ComCtl32Util.h"
+#include "math.h"
 
 #include "java_awt_Insets.h"
 #include <java_awt_Container.h>
@@ -164,6 +165,7 @@ jfieldID AwtWindow::sysYID;
 jfieldID AwtWindow::sysWID;
 jfieldID AwtWindow::sysHID;
 jfieldID AwtWindow::windowTypeID;
+jfieldID AwtWindow::sysInsetsID;
 
 jmethodID AwtWindow::getWarningStringMID;
 jmethodID AwtWindow::calculateSecurityWarningPositionMID;
@@ -487,12 +489,6 @@ void AwtWindow::CreateHWnd(JNIEnv *env, LPCWSTR title,
     JNU_CHECK_EXCEPTION(env);
 
     TweakStyle(windowStyle, windowExStyle);
-
-    // [tav] It has been noticed experimentally that the thread DPI_AWARENESS_CONTEXT is not passed
-    // to a new toplevel unless is set at processing of the same message which creates HWND.
-    // That is, the thread DPI_AWARENESS_CONTEXT may vary depending on the foreground toplevel.
-    // To make every toplevel inherit the same context, it's updated right before HWND creation.
-    AwtToolkit::UpdateToolkitDpiAwarenessContext();
 
     AwtCanvas::CreateHWnd(env, title,
             windowStyle,
@@ -1440,18 +1436,32 @@ BOOL AwtWindow::UpdateInsets(jobject insets)
     jobject peerInsets = (env)->GetObjectField(peer, AwtPanel::insets_ID);
     DASSERT(!safe_ExceptionOccurred(env));
 
+    jobject peerSysInsets = (env)->GetObjectField(peer, AwtWindow::sysInsetsID);
+    DASSERT(!safe_ExceptionOccurred(env));
+
+    int user_left = ScaleDownX(m_insets.left);
+    int user_top = ScaleDownY(m_insets.top);
+    int user_right = ScaleDownX(m_insets.right);
+    int user_bottom = ScaleDownY(m_insets.bottom);
+
     if (peerInsets != NULL) { // may have been called during creation
-        (env)->SetIntField(peerInsets, AwtInsets::topID, ScaleDownY(m_insets.top));
-        (env)->SetIntField(peerInsets, AwtInsets::bottomID, ScaleDownY(m_insets.bottom));
-        (env)->SetIntField(peerInsets, AwtInsets::leftID, ScaleDownX(m_insets.left));
-        (env)->SetIntField(peerInsets, AwtInsets::rightID, ScaleDownX(m_insets.right));
+        (env)->SetIntField(peerInsets, AwtInsets::topID, user_top);
+        (env)->SetIntField(peerInsets, AwtInsets::bottomID, user_bottom);
+        (env)->SetIntField(peerInsets, AwtInsets::leftID, user_left);
+        (env)->SetIntField(peerInsets, AwtInsets::rightID, user_right);
+    }
+    if (peerSysInsets != NULL) {
+        (env)->SetIntField(peerSysInsets, AwtInsets::topID, m_insets.top);
+        (env)->SetIntField(peerSysInsets, AwtInsets::bottomID, m_insets.bottom);
+        (env)->SetIntField(peerSysInsets, AwtInsets::leftID, m_insets.left);
+        (env)->SetIntField(peerSysInsets, AwtInsets::rightID, m_insets.right);
     }
     /* Get insets into the Inset object (if any) that was passed */
     if (insets != NULL) {
-        (env)->SetIntField(insets, AwtInsets::topID, ScaleDownY(m_insets.top));
-        (env)->SetIntField(insets, AwtInsets::bottomID, ScaleDownY(m_insets.bottom));
-        (env)->SetIntField(insets, AwtInsets::leftID, ScaleDownX(m_insets.left));
-        (env)->SetIntField(insets, AwtInsets::rightID, ScaleDownX(m_insets.right));
+        (env)->SetIntField(insets, AwtInsets::topID, user_top);
+        (env)->SetIntField(insets, AwtInsets::bottomID, user_bottom);
+        (env)->SetIntField(insets, AwtInsets::leftID, user_left);
+        (env)->SetIntField(insets, AwtInsets::rightID, user_right);
     }
     env->DeleteLocalRef(peerInsets);
 
@@ -1732,6 +1742,20 @@ MsgRouting AwtWindow::WmShowWindow(BOOL show, UINT status)
     return AwtCanvas::WmShowWindow(show, status);
 }
 
+MsgRouting AwtWindow::WmEraseBkgnd(HDC hDC, BOOL& didErase)
+{
+    if (!IsUndecorated()) {
+        // [tav] When an undecorated window is shown nothing is actually displayed
+        // until something is drawn in it. In order to prevent blinking, the background
+        // is not erased for such windows.
+        RECT     rc;
+        ::GetClipBox(hDC, &rc);
+        ::FillRect(hDC, &rc, this->GetBackgroundBrush());
+    }
+    didErase = TRUE;
+    return mrConsume;
+}
+
 /*
  * Override AwtComponent's move handling to first update the
  * java AWT target's position fields directly, since Windows
@@ -1752,8 +1776,8 @@ MsgRouting AwtWindow::WmMove(int x, int y)
     // Set initial value
         m_screenNum = GetScreenImOn();
     }
-    else {
-        CheckIfOnNewScreen();
+    else if (CheckIfOnNewScreen()) {
+        DoUpdateIcon();
     }
 
     /* Update the java AWT target component's fields directly */
@@ -1767,8 +1791,40 @@ MsgRouting AwtWindow::WmMove(int x, int y)
     RECT_BOUNDS rect = AwtWin32GraphicsDevice::GetWindowRect(GetHWnd());
     AwtWin32GraphicsDevice* device = AwtWin32GraphicsDevice::GetDeviceByBounds(rect, GetHWnd());
 
-    (env)->SetIntField(target, AwtComponent::xID, device->ScaleDownDX(rect.x));
-    (env)->SetIntField(target, AwtComponent::yID, device->ScaleDownDY(rect.y));
+    int usrX = device->ScaleDownDX(rect.x);
+    int usrY = device->ScaleDownDY(rect.y);
+
+    // [tav] Convert x/y to user space, asymmetrically to AwtComponent::Reshape.
+    AwtComponent* parent = GetParent();
+    if (parent != NULL && (device->GetScaleX() > 1 || device->GetScaleY() > 1)) {
+
+        RECT parentInsets;
+        parent->GetInsets(&parentInsets);
+        // Convert the owner's client area origin to user space
+        int parentInsetsUsrX = device->ScaleDownX(parentInsets.left);
+        int parentInsetsUsrY = device->ScaleDownY(parentInsets.top);
+
+        RECT parentRect;
+        VERIFY(::GetWindowRect(parent->GetHWnd(), &parentRect));
+        // Convert the owner's origin to user space
+        int parentUsrX = device->ScaleDownDX(parentRect.left);
+        int parentUsrY = device->ScaleDownDY(parentRect.top);
+
+        // Calc the offset from the owner's client area in device space
+        int offsetDevX = rect.x - parentRect.left - parentInsets.left;
+        int offsetDevY = rect.y - parentRect.top - parentInsets.top;
+
+        // Convert the offset to user space
+        int offsetUsrX = device->ScaleDownX(offsetDevX);
+        int offsetUsrY = device->ScaleDownY(offsetDevY);
+
+        // Finally calc the window's location based on the frame's and its insets user space values.
+        usrX = parentUsrX + parentInsetsUsrX + offsetUsrX;
+        usrY = parentUsrY + parentInsetsUsrY + offsetUsrY;
+    }
+
+    (env)->SetIntField(target, AwtComponent::xID, usrX);
+    (env)->SetIntField(target, AwtComponent::yID, usrY);
     (env)->SetIntField(peer, AwtWindow::sysXID, rect.x);
     (env)->SetIntField(peer, AwtWindow::sysYID, rect.y);
     SendComponentEvent(java_awt_event_ComponentEvent_COMPONENT_MOVED);
@@ -2070,7 +2126,7 @@ int AwtWindow::GetScreenImOn() {
  * If so, update internal data, surfaces, etc.
  */
 
-void AwtWindow::CheckIfOnNewScreen() {
+BOOL AwtWindow::CheckIfOnNewScreen() {
     int curScrn = GetScreenImOn();
 
     if (curScrn != m_screenNum) {  // we've been moved
@@ -2078,21 +2134,23 @@ void AwtWindow::CheckIfOnNewScreen() {
 
         jclass peerCls = env->GetObjectClass(m_peerObject);
         DASSERT(peerCls);
-        CHECK_NULL(peerCls);
+        CHECK_NULL_RETURN(peerCls, TRUE);
 
         jmethodID draggedID = env->GetMethodID(peerCls, "draggedToNewScreen",
                                                "()V");
         DASSERT(draggedID);
         if (draggedID == NULL) {
             env->DeleteLocalRef(peerCls);
-            return;
+            return TRUE;
         }
 
         env->CallVoidMethod(m_peerObject, draggedID);
         m_screenNum = curScrn;
 
         env->DeleteLocalRef(peerCls);
+        return TRUE;
     }
+    return FALSE;
 }
 
 BOOL AwtWindow::IsFocusableWindow() {
@@ -3183,6 +3241,8 @@ Java_sun_awt_windows_WWindowPeer_initIDs(JNIEnv *env, jclass cls)
     CHECK_NULL(AwtWindow::sysYID = env->GetFieldID(cls, "sysY", "I"));
     CHECK_NULL(AwtWindow::sysWID = env->GetFieldID(cls, "sysW", "I"));
     CHECK_NULL(AwtWindow::sysHID = env->GetFieldID(cls, "sysH", "I"));
+
+    CHECK_NULL(AwtWindow::sysInsetsID = env->GetFieldID(cls, "sysInsets", "Ljava/awt/Insets;"));
 
     AwtWindow::windowTypeID = env->GetFieldID(cls, "windowType",
             "Ljava/awt/Window$Type;");

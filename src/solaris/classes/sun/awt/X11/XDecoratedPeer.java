@@ -1031,16 +1031,6 @@ abstract class XDecoratedPeer extends XWindowPeer {
         }
     }
 
-    protected void suppressWmTakeFocus(boolean doSuppress) {
-        XAtomList protocols = getWMProtocols();
-        if (doSuppress) {
-            protocols.remove(wm_take_focus);
-        } else {
-            protocols.add(wm_take_focus);
-        }
-        wm_protocols.setAtomListProperty(this, protocols);
-    }
-
     public void dispose() {
         if (content != null) {
             content.destroy();
@@ -1196,9 +1186,15 @@ abstract class XDecoratedPeer extends XWindowPeer {
         Window activeWindow = XWindowPeer.getDecoratedOwner(focusedWindow);
 
         if (focusLog.isLoggable(PlatformLogger.Level.FINER)) {
-            focusLog.finer("Current window is: active={0}, focused={1}",
+            focusLog.finer("Current window is:" +
+                            " active={0}, focused={1}",
                        Boolean.valueOf(target == activeWindow),
                        Boolean.valueOf(target == focusedWindow));
+        }
+
+        if (WindowStateMachine.get().isWaitingForWindowShow()) {
+            focusLog.finer("Is waiting for window show : " + WindowStateMachine.get());
+            return false;
         }
 
         XWindowPeer toFocus = this;

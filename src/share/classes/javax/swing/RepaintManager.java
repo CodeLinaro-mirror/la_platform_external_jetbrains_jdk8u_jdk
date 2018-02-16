@@ -27,7 +27,10 @@ package javax.swing;
 
 import java.awt.*;
 import java.awt.event.*;
+import java.awt.geom.Point2D;
+import java.awt.geom.Rectangle2D;
 import java.awt.image.VolatileImage;
+import java.awt.peer.WindowPeer;
 import java.security.AccessControlContext;
 import java.security.AccessController;
 import java.security.PrivilegedAction;
@@ -45,7 +48,11 @@ import sun.misc.SharedSecrets;
 import sun.security.action.GetPropertyAction;
 
 import com.sun.java.swing.SwingUtilities3;
+import java.awt.geom.AffineTransform;
+import sun.java2d.SunGraphics2D;
+import sun.java2d.pipe.Region;
 import sun.swing.SwingAccessor;
+import sun.swing.SwingUtilities2;
 import sun.swing.SwingUtilities2.RepaintListener;
 
 /**
@@ -331,6 +338,10 @@ public class RepaintManager
 
     private void displayChanged() {
         clearImages();
+
+        // Reset buffer maximum size to get valid size from updated graphics
+        // environment in getDoubleBufferMaximumSize()
+        setDoubleBufferMaximumSize(null);
     }
 
     /**
@@ -1484,9 +1495,12 @@ public class RepaintManager
             // standard Image buffer.
             boolean paintCompleted = false;
             Image offscreen;
+            int sw = w + 1;
+            int sh = h + 1;
+
             if (repaintManager.useVolatileDoubleBuffer() &&
                 (offscreen = getValidImage(repaintManager.
-                getVolatileOffscreenBuffer(bufferComponent, w, h))) != null) {
+                getVolatileOffscreenBuffer(bufferComponent, sw, sh))) != null) {
                 VolatileImage vImage = (java.awt.image.VolatileImage)offscreen;
                 GraphicsConfiguration gc = bufferComponent.
                                             getGraphicsConfiguration();
@@ -1496,7 +1510,7 @@ public class RepaintManager
                                    VolatileImage.IMAGE_INCOMPATIBLE) {
                         repaintManager.resetVolatileDoubleBuffer(gc);
                         offscreen = repaintManager.getVolatileOffscreenBuffer(
-                            bufferComponent,w, h);
+                            bufferComponent, sw, sh);
                         vImage = (java.awt.image.VolatileImage)offscreen;
                     }
                     paintDoubleBuffered(paintingComponent, vImage, g, x, y,
@@ -1556,8 +1570,77 @@ public class RepaintManager
          * Paints a portion of a component to an offscreen buffer.
          */
         protected void paintDoubleBuffered(JComponent c, Image image,
-                            Graphics g, int clipX, int clipY,
-                            int clipW, int clipH) {
+                Graphics g, int clipX, int clipY,
+                int clipW, int clipH)
+        {
+            Graphics gg = g;
+            // [tav] For the scaling graphics we need to compensate the toplevel insets rounding error
+            // to place [0, 0] of the client area in its correct device pixel.
+            if (g instanceof SunGraphics2D) {
+                SunGraphics2D sg = (SunGraphics2D)gg;
+                if (sg.transformState == SunGraphics2D.TRANSFORM_TRANSLATESCALE) {
+                    Point2D err = getInsetsRoundingError(sg);
+                    double errX = err.getX();
+                    double errY = err.getY();
+                    if (errX != 0 || errY != 0) {
+                        gg = sg = (SunGraphics2D)sg.create();
+
+                        // save the current tx
+                        AffineTransform tx = sg.transform;
+
+                        // translate the constrain
+                        Region constrainClip = sg.constrainClip;
+                        Shape usrClip = sg.usrClip;
+                        if (constrainClip != null) {
+                            // SunGraphics2D.constrain(..) rounds down x/y, so to compensate we need to round up
+                            int _errX = (int)Math.ceil(errX);
+                            int _errY = (int)Math.ceil(errY);
+                            if ((_errX | _errY) != 0) {
+                                // drop everything to default
+                                sg.constrainClip = null;
+                                sg.usrClip = null;
+                                sg.clipState = SunGraphics2D.CLIP_DEVICE;
+                                sg.transform = new AffineTransform();
+                                sg.setDevClip(sg.getSurfaceData().getBounds());
+
+                                Region r = constrainClip.getTranslatedRegion(_errX, _errY);
+                                sg.constrain(r.getLoX(), r.getLoY(), r.getWidth(), r.getHeight());
+                            }
+                        }
+
+                        // translate usrClip
+                        if (usrClip != null) {
+                            if (usrClip instanceof Rectangle2D) {
+                                Rectangle2D u = (Rectangle2D)usrClip;
+                                u.setRect(u.getX() + errX, u.getY() + errY, u.getWidth(), u.getHeight());
+                            } else {
+                                usrClip = AffineTransform.getTranslateInstance(errX, errY).createTransformedShape(usrClip);
+                            }
+                            sg.transform = new AffineTransform();
+                            sg.setClip(usrClip); // constrain clip is already valid
+                        }
+
+                        // finally translate the tx
+                        AffineTransform newTx = AffineTransform.getTranslateInstance(errX - sg.constrainX, errY - sg.constrainY);
+                        newTx.concatenate(tx);
+                        sg.setTransform(newTx);
+                    }
+                }
+            }
+            try {
+                if (image instanceof VolatileImage && isPixelsCopying(c, g)) {
+                    paintDoubleBufferedFPScales(c, image, gg, clipX, clipY, clipW, clipH);
+                } else {
+                    paintDoubleBufferedImpl(c, image, gg, clipX, clipY, clipW, clipH);
+                }
+            } finally {
+                if (gg != g) g.dispose();
+            }
+        }
+
+        private void paintDoubleBufferedImpl(JComponent c, Image image,
+                                             Graphics g, int clipX, int clipY,
+                                             int clipW, int clipH) {
             Graphics osg = image.getGraphics();
             int bw = Math.min(clipW, image.getWidth(null));
             int bh = Math.min(clipH, image.getHeight(null));
@@ -1589,6 +1672,105 @@ public class RepaintManager
                             g.drawImage(image, x, y, c);
                         }
                         osg.translate(x, y);
+                    }
+                }
+            } finally {
+                osg.dispose();
+            }
+        }
+
+        /**
+         * For the scaling graphics and a decorated toplevel as the destination,
+         * calculates the rounding error of the toplevel insets.
+         *
+         * @return the left/top insets rounding error, in device space
+         */
+        private static Point2D getInsetsRoundingError(SunGraphics2D g) {
+            Point2D.Double err = new Point2D.Double(0, 0);
+            if (g.transformState >= SunGraphics2D.TRANSFORM_TRANSLATESCALE) {
+                Object dst = g.getSurfaceData().getDestination();
+                if (dst instanceof Frame && !((Frame)dst).isUndecorated() ||
+                    dst instanceof Dialog && !((Dialog)dst).isUndecorated())
+                {
+                    Window wnd = (Window)dst;
+                    WindowPeer peer = (WindowPeer)wnd.getPeer();
+                    Insets sysInsets = peer != null ? peer.getSysInsets() : null;
+                    if (sysInsets != null) {
+                        Insets insets = wnd.getInsets();
+                        // insets.left/top is a scaled down rounded value
+                        // insets.left/top * tx.scale is a scaled up value (which contributes to graphics translate)
+                        // sysInsets.left/top is the precise system value
+                        err.x = sysInsets.left - insets.left * g.transform.getScaleX();
+                        err.y = sysInsets.top - insets.top * g.transform.getScaleY();
+                    }
+                }
+            }
+            return err;
+        }
+
+        private void paintDoubleBufferedFPScales(JComponent c, Image image,
+                                                 Graphics g, int clipX, int clipY,
+                                                 int clipW, int clipH) {
+            Graphics osg = image.getGraphics();
+            Graphics2D g2d = (Graphics2D) g;
+            Graphics2D osg2d = (Graphics2D) osg;
+
+            AffineTransform identity = new AffineTransform();
+            int bw = Math.min(clipW, image.getWidth(null));
+            int bh = Math.min(clipH, image.getHeight(null));
+            int x, y, maxx, maxy;
+
+            AffineTransform tx = g2d.getTransform();
+            double scaleX = tx.getScaleX();
+            double scaleY = tx.getScaleY();
+            double trX = tx.getTranslateX();
+            double trY = tx.getTranslateY();
+
+            boolean translucent = volatileBufferType != Transparency.OPAQUE;
+            Composite oldComposite = g2d.getComposite();
+
+            try {
+                for (x = clipX, maxx = clipX + clipW; x < maxx; x += bw) {
+                    for (y = clipY, maxy = clipY + clipH; y < maxy; y += bh) {
+
+                        // draw x, y, bw, bh
+                        int pixelx1 = Region.clipRound(x * scaleX + trX);
+                        int pixely1 = Region.clipRound(y * scaleY + trY);
+                        int pixelx2 = Region.clipRound((x + bw) * scaleX + trX);
+                        int pixely2 = Region.clipRound((y + bh) * scaleY + trY);
+                        int pixelw = pixelx2 - pixelx1;
+                        int pixelh = pixely2 - pixely1;
+
+                        osg2d.setTransform(identity);
+                        if (translucent) {
+                            final Color oldBg = g2d.getBackground();
+                            g2d.setBackground(c.getBackground());
+                            g2d.clearRect(pixelx1, pixely1, pixelw, pixelh);
+                            g2d.setBackground(oldBg);
+                        }
+
+                        osg2d.setClip(0, 0, pixelw, pixelh);
+                        osg2d.translate(trX - pixelx1, trY - pixely1);
+                        osg2d.scale(scaleX, scaleY);
+                        c.paintToOffscreen(osg, x, y, bw, bh, maxx, maxy);
+
+                        g2d.setTransform(identity);
+                        g2d.setClip(pixelx1, pixely1, pixelw, pixelh);
+                        AffineTransform stx = new AffineTransform();
+                        stx.translate(pixelx1, pixely1);
+                        stx.scale(scaleX, scaleY);
+                        g2d.setTransform(stx);
+
+                        if (translucent) {
+                            g2d.setComposite(AlphaComposite.Src);
+                        }
+
+                        g2d.drawImage(image, 0, 0, c);
+
+                        if (translucent) {
+                            g2d.setComposite(oldComposite);
+                        }
+                        g2d.setTransform(tx);
                     }
                 }
             } finally {
@@ -1638,8 +1820,32 @@ public class RepaintManager
          */
         protected void dispose() {
         }
-    }
 
+        private boolean isPixelsCopying(JComponent c, Graphics g) {
+
+            AffineTransform tx = getTransform(g);
+            GraphicsConfiguration gc = c.getGraphicsConfiguration();
+
+            if (tx == null || gc == null
+                    || !SwingUtilities2.isFloatingPointScale(tx)) {
+                return false;
+            }
+
+            AffineTransform gcTx = gc.getDefaultTransform();
+
+            return gcTx.getScaleX() == tx.getScaleX()
+                    && gcTx.getScaleY() == tx.getScaleY();
+        }
+
+        private static AffineTransform getTransform(Graphics g) {
+            if (g instanceof SunGraphics2D) {
+                return ((SunGraphics2D) g).transform;
+            } else if (g instanceof Graphics2D) {
+                return ((Graphics2D) g).getTransform();
+            }
+            return null;
+        }
+    }
 
     private class DoubleBufferInfo {
         public Image image;

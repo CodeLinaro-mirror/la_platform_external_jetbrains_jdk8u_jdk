@@ -52,6 +52,8 @@
 #include "debug_trace.h"
 #include "debug_mem.h"
 
+#include "java_rc.h"
+
 #include "ComCtl32Util.h"
 #include "DllUtil.h"
 
@@ -127,9 +129,6 @@ extern "C" JNIEXPORT jboolean JNICALL AWTIsHeadless() {
 
 #define IDT_AWT_MOUSECHECK 0x101
 
-GetThreadDpiAwarenessContextFunc* AwtToolkit::lpGetThreadDpiAwarenessContext = NULL;
-SetThreadDpiAwarenessContextFunc* AwtToolkit::lpSetThreadDpiAwarenessContext = NULL;
-AreDpiAwarenessContextsEqualFunc* AwtToolkit::lpAreDpiAwarenessContextsEqual = NULL;
 EnableNonClientDpiScalingFunc* AwtToolkit::lpEnableNonClientDpiScaling = NULL;
 
 static LPCTSTR szAwtToolkitClassName = TEXT("SunAwtToolkit");
@@ -508,33 +507,22 @@ BOOL AwtToolkit::Initialize(BOOL localPump) {
 
     awt_dnd_initialize();
 
-    HMODULE hLibUser32Dll = JDK_LoadSystemLibrary("User32.dll");
-    if (hLibUser32Dll != NULL) {
-        lpGetThreadDpiAwarenessContext =
-                (GetThreadDpiAwarenessContextFunc*)GetProcAddress(hLibUser32Dll, "GetThreadDpiAwarenessContext");
-        lpSetThreadDpiAwarenessContext =
-                (SetThreadDpiAwarenessContextFunc*)GetProcAddress(hLibUser32Dll, "SetThreadDpiAwarenessContext");
-        lpAreDpiAwarenessContextsEqual =
-                (AreDpiAwarenessContextsEqualFunc*)GetProcAddress(hLibUser32Dll, "AreDpiAwarenessContextsEqual");
-        lpEnableNonClientDpiScaling =
-                (EnableNonClientDpiScalingFunc*)GetProcAddress(hLibUser32Dll, "EnableNonClientDpiScaling");
-        ::FreeLibrary(hLibUser32Dll);
-    }
+    SYSTEM_INFO si;
+    ::ZeroMemory(&si, sizeof(SYSTEM_INFO));
+    ::GetNativeSystemInfo(&si);
+    BOOL is_x86 = (si.wProcessorArchitecture == PROCESSOR_ARCHITECTURE_INTEL);
 
+    BOOL is_wow64;
+    ::IsWow64Process(::GetCurrentProcess(), &is_wow64);
+
+    if (!is_x86 && !is_wow64) { // [tav] EnableNonClientDpiScaling crashes on x86 or WOW64, so just not using it
+        HMODULE hLibUser32Dll = JDK_LoadSystemLibrary("User32.dll");
+        if (hLibUser32Dll != NULL) {
+            lpEnableNonClientDpiScaling = (EnableNonClientDpiScalingFunc*)GetProcAddress(hLibUser32Dll, "EnableNonClientDpiScaling");
+            ::FreeLibrary(hLibUser32Dll);
+        }
+    }
     return TRUE;
-}
-
-void AwtToolkit::_UpdateToolkitDpiAwarenessContext(void* p = NULL)
-{
-    static DPI_AWARENESS_CONTEXT context = NULL;
-    if (p != NULL) context = static_cast<DPI_AWARENESS_CONTEXT>(p); // cache the last context
-
-    if (context != NULL &&
-        lpAreDpiAwarenessContextsEqual != NULL &&
-        !lpAreDpiAwarenessContextsEqual(GetToolkitDpiAwarenessContext(), context))
-    {
-        SetToolkitDpiAwarenessContext(context);
-    }
 }
 
 BOOL AwtToolkit::Dispose() {
@@ -1631,10 +1619,12 @@ AwtObject* AwtToolkit::LookupCmdID(UINT id)
 
 HICON AwtToolkit::GetAwtIcon()
 {
-    return ::LoadIcon(GetModuleHandle(), TEXT("AWT_ICON"));
+    HICON hIcon = ::LoadIcon(::GetModuleHandle(NULL), MAKEINTRESOURCE(IDI_ICON));
+    if (!hIcon) hIcon = ::LoadIcon(GetModuleHandle(), TEXT("AWT_ICON"));
+    return hIcon;
 }
 
-HICON AwtToolkit::GetAwtIconSm()
+HICON AwtToolkit::GetAwtIconSm(void* pAwtWindow)
 {
     static HICON defaultIconSm = NULL;
     static int prevSmx = 0;
@@ -1643,9 +1633,22 @@ HICON AwtToolkit::GetAwtIconSm()
     int smx = GetSystemMetrics(SM_CXSMICON);
     int smy = GetSystemMetrics(SM_CYSMICON);
 
+    if (AwtWin32GraphicsDevice::IsUIScaleEnabled() && pAwtWindow != NULL) {
+        AwtWindow *wnd = reinterpret_cast<AwtWindow*>(pAwtWindow);
+        Devices::InstanceAccess devices;
+        AwtWin32GraphicsDevice* device = devices->GetDevice(AwtWin32GraphicsDevice::DeviceIndexForWindow(wnd->GetHWnd()));
+        if (device) {
+            smx = 16 * device->GetScaleX();
+            smy = 16 * device->GetScaleY();
+        }
+    }
+
     // Fixed 6364216: LoadImage() may leak memory
     if (defaultIconSm == NULL || smx != prevSmx || smy != prevSmy) {
-        defaultIconSm = (HICON)LoadImage(GetModuleHandle(), TEXT("AWT_ICON"), IMAGE_ICON, smx, smy, 0);
+        defaultIconSm = (HICON)LoadImage(::GetModuleHandle(NULL), MAKEINTRESOURCE(IDI_ICON), IMAGE_ICON, smx, smy, 0);
+        if (!defaultIconSm) {
+            defaultIconSm = (HICON)LoadImage(GetModuleHandle(), TEXT("AWT_ICON"), IMAGE_ICON, smx, smy, 0);
+        }
         prevSmx = smx;
         prevSmy = smy;
     }

@@ -25,8 +25,8 @@
 
 package sun.java2d.pipe;
 
-import java.util.HashSet;
-import java.util.Set;
+import java.util.ArrayList;
+
 import sun.awt.SunToolkit;
 
 /**
@@ -72,7 +72,7 @@ import sun.awt.SunToolkit;
 public abstract class RenderQueue {
 
     /** The size of the underlying buffer, in bytes. */
-    private static final int BUFFER_SIZE = 32000;
+    private static final int BUFFER_SIZE = 6400000;
 
     /** The underlying buffer for this queue. */
     protected RenderBuffer buf;
@@ -81,10 +81,10 @@ public abstract class RenderQueue {
      * A Set containing hard references to Objects that must stay alive until
      * the queue has been completely flushed.
      */
-    protected Set refSet;
+    protected ArrayList refList;
 
     protected RenderQueue() {
-        refSet = new HashSet();
+        refList = new ArrayList();
         buf = RenderBuffer.allocate(BUFFER_SIZE);
     }
 
@@ -140,7 +140,7 @@ public abstract class RenderQueue {
      * after the queue is flushed each time.
      */
     public final void addReference(Object ref) {
-        refSet.add(ref);
+        refList.add(ref);
     }
 
     /**
@@ -201,7 +201,18 @@ public abstract class RenderQueue {
      * This method will block until the entire buffer has been flushed.  The
      * queue lock must be acquired before calling this method.
      */
-    public abstract void flushNow();
+    public void flushNow() {
+        flushNow(true);
+    }
+
+    /**
+     * Schedule to process each operation currently pending on the buffer.
+     * This method will block until the entire buffer has been flushed.  The
+     * queue lock must be acquired before calling this method.
+     * @param sync true, process the operations immediately
+     */
+    public abstract void flushNow(boolean sync);
+
 
     /**
      * Immediately processes each operation currently pending on the buffer,
