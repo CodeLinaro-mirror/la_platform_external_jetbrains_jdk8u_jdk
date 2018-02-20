@@ -22,7 +22,6 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
-
 package sun.awt.X11;
 
 import java.awt.*;
@@ -624,9 +623,13 @@ public class XBaseWindow {
         }
     }
 
+    /**
+     * This method is used for XContentWindow and XFocusProxyWindow
+     * @param visible
+     */
     public void xSetVisible(boolean visible) {
         if (log.isLoggable(PlatformLogger.Level.FINE)) {
-            log.fine("Setting visible on " + this + " to " + visible);
+            log.fine("Setting visible on " + Long.toHexString(getWindow()) + " to " + visible);
         }
         XToolkit.awtLock();
         try {
@@ -713,7 +716,7 @@ public class XBaseWindow {
             throw new IllegalStateException("Attempt to resize uncreated window");
         }
         if (insLog.isLoggable(PlatformLogger.Level.FINE)) {
-            insLog.fine("Setting bounds on " + this + " to (" + x + ", " + y + "), " + width + "x" + height);
+            insLog.fine("Setting bounds on " + Long.toHexString(getWindow()) + " to (" + x + ", " + y + "), " + width + "x" + height);
         }
         width = Math.max(MIN_SIZE, width);
         height = Math.max(MIN_SIZE, height);
@@ -932,6 +935,11 @@ public class XBaseWindow {
     }
 
     // -------------- Event handling ----------------
+
+    public void handleMapRequestEvent(XEvent xev) {
+        WindowStateMachine.get().notify(getWindow());
+    }
+
     public void handleMapNotifyEvent(XEvent xev) {
         mapped = true;
     }
@@ -1089,7 +1097,7 @@ public class XBaseWindow {
 
     public void dispatchEvent(XEvent xev) {
         if (eventLog.isLoggable(PlatformLogger.Level.FINEST)) {
-            eventLog.finest(xev.toString());
+            eventLog.finest(XlibWrapper.eventToString[xev.get_type()]);
         }
         int type = xev.get_type();
 
@@ -1129,6 +1137,9 @@ public class XBaseWindow {
               break;
           case XConstants.ConfigureNotify:
               handleConfigureNotifyEvent(xev);
+              break;
+          case XConstants.MapRequest:
+              handleMapRequestEvent(xev);
               break;
           case XConstants.MapNotify:
               handleMapNotifyEvent(xev);

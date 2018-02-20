@@ -1808,7 +1808,7 @@ OUTER:  for (int i = 0; i < n; i += m) {
         commentStart = (Csyntax ? "/*" : "//");
         commentEnd = (Csyntax ? " */" : "");
         commandLineDescription = desc.toString();
-        commandLineDescription = "java GenerateCharacter";
+        commandLineDescription = "java GenerateCharacter"; // Android Studio: make build deterministic.
     }
 
     private static void searchBins(long[] map, int binsOccupied) throws Exception {

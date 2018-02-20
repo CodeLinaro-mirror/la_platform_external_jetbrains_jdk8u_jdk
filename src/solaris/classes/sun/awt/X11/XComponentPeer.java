@@ -288,6 +288,10 @@ public class XComponentPeer extends XWindow implements ComponentPeer, DropTarget
             return true;
         }
 
+        if (WindowStateMachine.get().isWaitingForWindowShow()) {
+            return false;
+        }
+
         int result = XKeyboardFocusManagerPeer.
             shouldNativelyFocusHeavyweight(target, lightweightChild,
                                            temporary, focusedWindowChangeAllowed,
@@ -331,7 +335,7 @@ public class XComponentPeer extends XWindow implements ComponentPeer, DropTarget
               }
               // If parent window can be made focused and has been made focused(synchronously)
               // then we can proceed with children, otherwise we retreat.
-              if (!(res && parentWindow.isFocused())) {
+              if (!res) {
                   return rejectFocusRequestHelper("Waiting for asynchronous processing of the request");
               }
               return XKeyboardFocusManagerPeer.deliverFocus(lightweightChild,
@@ -376,6 +380,17 @@ public class XComponentPeer extends XWindow implements ComponentPeer, DropTarget
 
 
     public void setVisible(boolean b) {
+        if (b) {
+
+            focusLog.fine("A component " + getTarget().getClass().getName()
+                    + " is going to be shown. Put the window on the waiting list: " +
+                    ((Window)XToolkit.windowToXWindow(getWindow()).getToplevelXWindow().getTarget()).getClass().getName() +
+            "; windowId : " + Long.toHexString(getWindow()));
+
+            if (getTarget() instanceof javax.swing.Popup) {
+                WindowStateMachine.get().waitForNotifyAfterRaise(getWindow());
+            }
+        }
         xSetVisible(b);
     }
 
