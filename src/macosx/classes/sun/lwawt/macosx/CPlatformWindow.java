@@ -615,7 +615,6 @@ public class CPlatformWindow extends CFRetainedResource implements PlatformWindo
         if (visible) {
             // Order myself above my parent
             if (owner != null && owner.isVisible()) {
-                CWrapper.NSWindow.orderWindow(nsWindowPtr, CWrapper.NSWindow.NSWindowAbove, owner.getNSWindowPtr());
                 applyWindowLevel(target);
             }
         }
@@ -640,7 +639,7 @@ public class CPlatformWindow extends CFRetainedResource implements PlatformWindo
 
                 boolean isKeyWindow = CWrapper.NSWindow.isKeyWindow(nsWindowPtr);
                 if (!isKeyWindow) {
-                    CWrapper.NSWindow.makeKeyWindow(nsWindowPtr);
+                  CWrapper.NSWindow.makeKeyWindow(nsWindowPtr);
                 }
             } else {
                 // immediately hide the window
@@ -648,13 +647,9 @@ public class CPlatformWindow extends CFRetainedResource implements PlatformWindo
                 // process the close
                 CWrapper.NSWindow.close(nsWindowPtr);
             }
-        } else {
-            // otherwise, put it in a proper z-order
-            CWrapper.NSWindow.orderWindow(nsWindowPtr, CWrapper.NSWindow.NSWindowBelow,
-                    ((CPlatformWindow)blocker.getPlatformWindow()).getNSWindowPtr());
         }
 
-            // Order my own children above myself
+        // Order my own children above myself
         // Deal with the blocker of the window being shown
         if (blocker != null && visible) {
             // Make sure the blocker is above its siblings
@@ -1117,7 +1112,10 @@ public class CPlatformWindow extends CFRetainedResource implements PlatformWindo
         if (target.isAlwaysOnTop() && target.getType() != Window.Type.POPUP) {
             CWrapper.NSWindow.setLevel(getNSWindowPtr(), CWrapper.NSWindow.NSFloatingWindowLevel);
         } else if (target.getType() == Window.Type.POPUP) {
-            CWrapper.NSWindow.setLevel(getNSWindowPtr(), CWrapper.NSWindow.NSPopUpMenuWindowLevel);
+            CWrapper.NSWindow.setLevel(getNSWindowPtr(),
+                    WindowPeer.isLightweightDialog(target) ?
+                            CWrapper.NSWindow.NSNormalWindowLevel :
+                            CWrapper.NSWindow.NSPopUpMenuWindowLevel);
         }
     }
 
