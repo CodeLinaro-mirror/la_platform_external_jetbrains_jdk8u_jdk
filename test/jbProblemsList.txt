@@ -89,7 +89,7 @@
 
 # jdk_awt
 
-java/awt/Choice/ChoiceKeyEventReaction/ChoiceKeyEventReaction.html                  8169106 windows-all,macosx-all
+java/awt/Choice/ChoiceKeyEventReaction/ChoiceKeyEventReaction.html                  8169106 windows-all,macosx-all,linux-all
 java/awt/Choice/ChoiceMouseWheelTest/ChoiceMouseWheelTest.java                      7100044 windows-all,macosx-all
 java/awt/Choice/ItemStateChangeTest/ItemStateChangeTest.java                        8169108 windows-all
 java/awt/Choice/RemoveAllShrinkTest/RemoveAllShrinkTest.java                        8047703 generic-all
@@ -103,7 +103,7 @@ java/awt/Dialog/MakeWindowAlwaysOnTop/MakeWindowAlwaysOnTop.java                
 java/awt/EventDispatchThread/HandleExceptionOnEDT/HandleExceptionOnEDT.java         6990210 generic-all
 java/awt/EventDispatchThread/LoopRobustness/LoopRobustness.html                     8168390 generic-all
 java/awt/EventDispatchThread/PreserveDispathThread/PreserveDispatchThread.java      8168390 generic-all
-java/awt/EventQueue/6980209/bug6980209.java                                         8198615 windows-all,macosx-all
+java/awt/EventQueue/6980209/bug6980209.java                                         8198615,8131670 generic-all
 java/awt/FileDialog/FilenameFilterTest/FilenameFilterTest.html                      7149081 generic-all
 java/awt/Focus/6981400/Test1.java                                                   8029675 windows-all,macosx-all
 java/awt/Focus/6981400/Test3.java                                                   8173264 generic-all
@@ -163,7 +163,9 @@ java/awt/Graphics2D/MTGraphicsAccessTest/MTGraphicsAccessTest.java              
 java/awt/Graphics2D/WhiteTextColorTest.java                                         8054638 generic-all
 java/awt/GridLayout/LayoutExtraGaps/LayoutExtraGaps.java                            8000171 windows-all
 java/awt/JAWT/JAWT.sh                                                               8197798,8170729 generic-all
+java/awt/KeyboardFocusmanager/ConsumeNextMnemonicKeyTypedTest/ConsumeNextMnemonicKeyTypedTest.html JRE-948 macosx-all
 java/awt/KeyboardFocusmanager/TypeAhead/ButtonActionKeyTest/ButtonActionKeyTest.html JRE-898 macosx-all
+java/awt/KeyboardFocusmanager/TypeAhead/MenuItemActivatedTest/MenuItemActivatedTest.html JRE-948 macosx-all
 java/awt/KeyboardFocusmanager/TypeAhead/SubMenuShowTest/SubMenuShowTest.html        8158380,8198624 generic-all
 java/awt/KeyboardFocusmanager/TypeAhead/TestDialogTypeAhead.html                    8198626,8074807 generic-all
 java/awt/LightweightDispatcher/LWDispatcherMemoryLeakTest.java                      8163261 generic-all
@@ -196,12 +198,13 @@ java/awt/Mouse/MouseDragEvent/MouseDraggedTest.java                             
 java/awt/Mouse/MouseModifiersUnitTest/ExtraButtonDrag.java                          8013428 generic-all
 java/awt/Mouse/MouseModifiersUnitTest/MouseModifiersUnitTest_Extra.java             8130471 linux-all
 java/awt/Mouse/MouseModifiersUnitTest/MouseModifiersUnitTest_Standard.java          7124407 macosx-all
-java/awt/Mouse/RemovedComponentMouseListener/RemovedComponentMouseListener.java     8157170 macosx-all,windows-all
+java/awt/Mouse/RemovedComponentMouseListener/RemovedComponentMouseListener.java     8157170 generic-all
 java/awt/Mouse/TitleBarDoubleClick/TitleBarDoubleClick.html                         8148041 generic-all
 java/awt/MouseAdapter/MouseAdapterUnitTest/MouseAdapterUnitTest.java                8012577 generic-all
 java/awt/MouseInfo/GetPointerInfoTest.java                                          8130741,8158798 generic-all
 java/awt/MouseInfo/JContainerMousePositionTest.java                                 8028484 generic-all
 java/awt/Multiscreen/LocationRelativeToTest/LocationRelativeToTest.java             7124230 macosx-all
+java/awt/Multiscreen/MouseEventTest/MouseEventTest.java                             8155744 linux-all
 java/awt/Multiscreen/MultiScreenInsetsTest/MultiScreenInsetsTest.java               8134669 linux-all
 java/awt/Multiscreen/MultiScreenLocationTest/MultiScreenLocationTest.java           8155744 linux-all
 java/awt/event/TextEvent/TextEventSequenceTest/TextEventSequenceTest.java           8077686 linux-all
@@ -210,9 +213,7 @@ java/awt/Paint/ComponentIsNotDrawnAfterRemoveAddTest/ComponentIsNotDrawnAfterRem
 java/awt/Paint/ExposeOnEDT.java                                                     8169104 windows-all
 java/awt/Paint/PaintNativeOnUpdate.java                                             8028000 generic-all
 
-# https://bugs.openjdk.java.net/browse/JDK-8031422
-#the test fails with the applied fix
-#java/awt/Paint/bug8024864.java                                       generic-all
+java/awt/Paint/bug8024864.java                                                      8031422,8176512 generic-all
 
 # excluded from regular runs since the test was not run
 # see http://download.java.net/openjdk/testresults/8/
@@ -224,7 +225,7 @@ java/awt/SplashScreen/MultiResolutionSplash/MultiResolutionSplashTest.java      
 java/awt/TextField/SelectionInvisibleTest/SelectionInvisibleTest.java               8169533 generic-all
 java/awt/TextArea/Mixing/TextAreaMixing.java                                        8198234 generic-all
 java/awt/TextArea/UsingWithMouse/SelectionAutoscrollTest.html                       6734341 generic-all
-java/awt/Toolkit/ScreenInsetsTest/ScreenInsetsTest.java                             6829250 windows-all,macosx-all
+java/awt/Toolkit/ScreenInsetsTest/ScreenInsetsTest.java                             6829250 generic-all
 java/awt/Toolkit/ToolkitPropertyTest/ToolkitPropertyTest_Enable.java                6847163 generic-all
 java/awt/TrayIcon/PopupMenuLeakTest/PopupMenuLeakTest.java                          8039081 generic-all
 java/awt/Robot/AcceptExtraMouseButtons/AcceptExtraMouseButtons.java                 7107528 generic-all
@@ -247,6 +248,7 @@ java/awt/datatransfer/DragImage/MultiResolutionDragImageTest.java               
 java/awt/datatransfer/DragUnicodeBetweenJVMTest/DragUnicodeBetweenJVMTest.html      8017457 windows-all
 java/awt/dnd/BadSerializaionTest/BadSerializationTest.java                          8039082 generic-all
 java/awt/dnd/Button2DragTest/Button2DragTest.html                                   8144056 generic-all
+java/awt/dnd/DisposeFrameOnDragCrash/DisposeFrameOnDragTest.java                    8067271,JRE-689 macosx-all
 java/awt/dnd/DragInterceptorAppletTest/DragInterceptorAppletTest.html               8066096 generic-all
 java/awt/dnd/DropTargetEnterExitTest/ExtraDragEnterTest.java                        8029680 generic-all
 java/awt/dnd/DropTargetEnterExitTest/MissedDragExitTest.java                        8029680 generic-all
@@ -269,8 +271,8 @@ java/awt/event/KeyEvent/KeyTyped/CtrlASCII.html                                 
 java/awt/event/MouseEvent/EventTimeInFuture/EventTimeInFuture.java                  8032254 linux-all
 java/awt/event/MouseEvent/MouseClickTest/MouseClickTest.html                        8168389 windows-all,macosx-all
 java/awt/event/MouseEvent/SpuriousExitEnter/SpuriousExitEnter_3.java                6854300 generic-all
-java/awt/event/MouseWheelEvent/InfiniteRecursion/InfiniteRecursion.java             8060176 windows-all,macosx-all
-java/awt/event/MouseWheelEvent/InfiniteRecursion/InfiniteRecursion_1.java           8060176 windows-all,macosx-all
+java/awt/event/MouseWheelEvent/InfiniteRecursion/InfiniteRecursion.java             8060176 windows-all,macosx-all,linux-all
+java/awt/event/MouseWheelEvent/InfiniteRecursion/InfiniteRecursion_1.java           8060176 windows-all,macosx-all,linux-all
 java/awt/event/MouseWheelEvent/InfiniteRecursion/InfiniteRecursion_2.html           8060176 windows-all,macosx-all,linux-all
 java/awt/event/MouseWheelEvent/InfiniteRecursion/InfiniteRecursion_4.java           6956646 generic-all
 java/awt/event/MouseWheelEvent/InfiniteRecursion/InfiniteRecursion_3.html           6956646 generic-all
@@ -398,6 +400,7 @@ java/lang/invoke/LFCaching/LFGarbageCollectedTest.java                          
 # jdk_management
 
 java/lang/management/MemoryMXBean/LowMemoryTest2.sh                                 8038822 generic-all
+java/lang/management/ThreadMXBean/AllThreadIds.java                                 8078143 generic-all
 javax/management/remote/mandatory/notif/ListenerScaleTest.java                      8029098 generic-all
 javax/management/security/SecurityTest.java                                         8160913 generic-all
 sun/management/jmxremote/bootstrap/RmiBootstrapTest.sh                              8030616 generic-all
@@ -478,6 +481,7 @@ java/net/ipv6tests/UdpTest.java                                                 
 java/net/Inet4Address/textToNumericFormat.java                                      8065419 generic-all
 java/net/MulticastSocket/NoLoopbackPackets.java                                     7122846 macosx-all
 java/net/MulticastSocket/SetLoopbackMode.java                                       7122846 macosx-all
+java/net/MulticastSocket/SetOutgoingIf.java                                         8077377 generic-all
 java/net/MulticastSocket/Test.java                                                  7145658 macosx-all
 java/net/DatagramSocket/SendDatagramToBadAddress.java                               7143960 macosx-all
 
@@ -511,6 +515,7 @@ java/rmi/activation/Activatable/forceLogSnapshot/ForceLogSnapshot.java          
 java/rmi/activation/Activatable/inactiveGroup/InactiveGroup.java                      8085192 generic-all
 java/rmi/activation/Activatable/lookupActivationSystem/LookupActivationSystem.java    8085192 generic-all
 java/rmi/activation/Activatable/restartService/RestartService.java                    8085192 generic-all
+java/rmi/activation/Activatable/shutdownGracefully/ShutdownGracefully.java            8032050 generic-all
 java/rmi/activation/CommandEnvironment/SetChildEnv.java                               8085192 generic-all
 java/rmi/activation/Activatable/restartCrashedService/RestartCrashedService.java      8085192 generic-all
 java/rmi/activation/rmidViaInheritedChannel/RmidViaInheritedChannel.java              8019538 generic-all
@@ -546,10 +551,10 @@ sun/security/pkcs11/ec/TestKeyFactory.java                                      
 sun/security/krb5/auto/SSL.java                                                       8171496 generic-all
 sun/security/krb5/auto/Unreachable.java                                               7164518 macosx-all
 com/sun/org/apache/xml/internal/security/transforms/ClassLoaderTest.java	          7147060 generic-all
+sun/security/pkcs11/Secmod/AddPrivateKey.java                                         6988842 solaris-all
 sun/security/pkcs11/KeyStore/SecretKeysBasic.sh                                       8209398 linux-all
 sun/security/pkcs11/Secmod/GetPrivateKey.java                                         8212134 generic-all
 sun/security/pkcs11/Secmod/JksSetPrivateKey.java                                      8212134 generic-all
-sun/security/pkcs11/Secmod/AddPrivateKey.java                                         6988842 solaris-all
 sun/security/pkcs11/ec/ReadCertificates.java                                          6988842 solaris-all
 sun/security/pkcs11/ec/ReadPKCS12.java                                                6988842 solaris-all
 sun/security/pkcs11/sslecc/ClientJSSEServerJSSE.java                                  6988842 solaris-all
@@ -576,6 +581,7 @@ javax/swing/JComboBox/8033069/bug8033069ScrollBar.java                          
 javax/swing/JComboBox/8057893/bug8057893.java                                         8169953 windows-all,macosx-all
 javax/swing/JComboBox/8136998/bug8136998.java                                         8136998 generic-all
 javax/swing/JComboBox/ConsumedKeyTest/ConsumedKeyTest.java                            8067986 generic-all
+javax/swing/JComboBox/ShowPopupAfterHidePopupTest/ShowPopupAfterHidePopupTest.java    7033533 linux-all
 javax/swing/JComponent/6683775/bug6683775.java                                        8172337 generic-all
 javax/swing/JComponent/7154030/bug7154030.java                                        7190978 generic-all
 javax/swing/JEditorPane/6917744/bug6917744.java                                       8194767 generic-all
@@ -625,8 +631,9 @@ javax/swing/JScrollPane/HorizontalMouseWheelOnShiftPressed/HorizontalMouseWheelO
 javax/swing/JSlider/6348946/bug6348946.java                                           8172539 generic-all
 javax/swing/JSpinner/4973721/bug4973721.java                                          8172408 generic-all
 javax/swing/JSpinner/5012888/bug5012888.java                                          8169958,8159902 generic-all
+javax/swing/JSplitPane/4816114/bug4816114.java                                        windows-all
 javax/swing/JSplitPane/4885629/bug4885629.java                                        8019935 generic-all
-javax/swing/JComboBox/4199622/bug4199622.java                                         7033533 linux-all
+javax/swing/JComboBox/4199622/bug4199622.java                                         7033533,8064809 generic-all
 javax/swing/JInternalFrame/Test6802868.java                                           7033533 linux-all
 javax/swing/JOptionPane/7138665/bug7138665.java                                       7033533 linux-all
 javax/swing/JPopupMenu/6495920/bug6495920.java                                        7033533 linux-all
@@ -691,7 +698,7 @@ javax/swing/JTextArea/4697612/bug4697612.java                                   
 tools/pack200/CommandLineTests.java                                                     8059906 generic-all
 tools/pack200/Pack200Test.java                                                                  solaris-all, macosx-all
 tools/pack200/UnpackerMemoryTest.java                                                   8140611 linux-all
-tools/launcher/FXLauncherTest.java                                                      8068049 generic-all
+tools/launcher/FXLauncherTest.java                                                      8068049,8078225 linux-all,macosx-all,windows-all
 tools/launcher/MultipleJRE.sh                                                           8180478 windows-all
 
 ############################################################################
@@ -708,6 +715,13 @@ java/util/concurrent/locks/ReentrantLock/CancelledLockLoops.java 6772009 generic
 java/util/AbstractList/CheckForComodification.java                       generic-all
 
 java/util/Locale/LocaleProviders.sh                              8150432 windows-all
+
+# Test ignored: until 6842022 is resolved, test was removed in JDK9
+java/util/ResourceBundle/RestrictedBundleTest.java                   generic-all
+# Test ignored: 6876961, test was removed in JDK9
+java/util/ResourceBundle/Test4300693.java                            generic-all
+
+
 java/util/WeakHashMap/GCDuringIteration.java                     6842353 generic-all
 
 # Test ignored: runs for hours and eats up 7 Gigabytes of disk space
@@ -760,6 +774,7 @@ sun/security/provider/PolicyParser/ExtDirs.java                                 
 sun/security/provider/PolicyParser/ExtDirsChange.java                             8033271 generic-all
 sun/security/provider/PolicyParser/ExtDirsDefaultPolicy.java                      8033271 generic-all
 sun/security/provider/PolicyParser/PrincipalExpansionError.java                   8033271 generic-all
+sun/security/provider/X509Factory/BigCRL.java                                     8000268 linux-all,windows-all
 sun/security/tools/keytool/i18n.sh                                                8033271 generic-all
 
 sun/security/provider/SecureRandom/StrongSecureRandom.java                        8130151,8157344 generic-all
@@ -830,6 +845,7 @@ com/sun/jdi/JdbVarargsTest.sh                                                   
 com/sun/jdi/NotAField.sh                                                          8145552 windows-all
 com/sun/jdi/Redefine-g.sh                                                         8145552 windows-all
 com/sun/jdi/RedefineAbstractClass.sh                                              8145552 windows-all
+com/sun/jdi/RedefineAnnotation.sh                                                 8031125,8149666 generic-all
 com/sun/jdi/RedefineImplementor.sh                                                8145552,8004127 generic-all
 com/sun/jdi/RedefineMulti.sh                                                      8145552 windows-all
 
@@ -840,6 +856,7 @@ com/sun/jdi/RedefineClearBreakpoint.sh                                          
 com/sun/nio/sctp/SctpChannel/SocketOptionTests.java                               8141694,8075066 linux-all
 com/sun/nio/sctp/SctpMultiChannel/SocketOptionTests.java                          8141694 linux-all
 sun/nio/cs/FindDecoderBugs.java                                                   8022224 linux-all
+sun/nio/ch/TestMaxCachedBufferSize.java                                           8212812 generic-all
 
 com/sun/awt/Translucency/WindowOpacity.java                                       8172887 windows-all
 java/awt/DataFlavor/MissedHtmlAndRtfBug/MissedHtmlAndRtfBug.html                  8172887 generic-all
@@ -848,12 +865,13 @@ java/awt/Frame/NormalToIconified/NormalToIconifiedTest.java                     
 java/awt/Frame/ObscuredFrame/ObscuredFrameTest.java                               8172887 linux-all
 java/awt/FullScreen/TranslucentWindow/TranslucentWindow.java                      8172887 windows-all
 java/awt/Mixing/MixingInHwPanel.java                                              8172887 generic-all
+java/awt/event/MouseEvent/AcceptExtraButton/AcceptExtraButton.java                8194045 generic-all
 java/awt/event/MouseEvent/EnterAsGrabbedEvent/EnterAsGrabbedEvent.java            8172887 generic-all
 java/awt/event/MouseEvent/RobotLWTest/RobotLWTest.html                            8172887 windows-all
 java/awt/dnd/NoFormatsCrashTest/NoFormatsCrashTest.html                           8172887 windows-all
 java/io/File/SetLastModified.java                                                 8172887 generic-all
 javax/swing/JScrollBar/7163696/Test7163696.java                                   8172887 generic-all
-javax/swing/PopupFactory/6276087/NonOpaquePopupMenuTest.java                      8172887,8065099 windows-all,macosx-all
+javax/swing/PopupFactory/6276087/NonOpaquePopupMenuTest.java                      8172887,8065099 windows-all,macosx-all,linux-all
 javax/swing/dnd/7171812/bug7171812.java                                           8172887 windows-all
 javax/swing/plaf/basic/BasicTreeUI/8023474/bug8023474.java                        8172887 windows-all
 javax/swing/plaf/basic/Test6984643.java                                           8172887,8198340 windows-all
@@ -867,6 +885,7 @@ sun/java2d/OpenGL/DrawBufImgOp.java                                             
 sun/java2d/OpenGL/DrawHugeImageTest.java                                          8155740 windows-all
 sun/java2d/XRenderBlitsTest.java                                                  8155740 windows-all
 java/awt/Robot/HiDPIMouseClick/HiDPIRobotMouseClick.java                          8155740 windows-all
+java/awt/hidpi/SetMaximizedBoundsTest.java                                        JRE-898 windows-all
 java/awt/hidpi/properties/HiDPIPropertiesWindowsTest.java                         8155740 windows-all
 java/awt/Graphics2D/ScaledTransform/ScaledTransform.java                          8155740 generic-all
 javax/swing/text/Utilities/8142966/SwingFontMetricsTest.java                      8155740 windows-all
