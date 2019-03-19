@@ -65,12 +65,18 @@ static BOOL shouldUsePressAndHold() {
     return shouldUsePressAndHold;
 }
 
-#ifndef kCFCoreFoundationVersionNumber10_13_Max
-#define kCFCoreFoundationVersionNumber10_13_Max 1499
-#endif
+static BOOL abandonInputAfterPressAndHold() {
+    static int abandonInputAfterPressAndHold = -1;
+    if (abandonInputAfterPressAndHold != -1) {
+        return abandonInputAfterPressAndHold;
+    }
 
-#define IS_OSX_GT10_13 (floor(kCFCoreFoundationVersionNumber) > \
-    kCFCoreFoundationVersionNumber10_13_Max)
+    abandonInputAfterPressAndHold =
+        !CFPreferencesGetAppBooleanValue(
+            CFSTR("JBREAbandonInputAfterPressAndHoldDisabled"),
+            kCFPreferencesCurrentApplication, NULL);
+    return abandonInputAfterPressAndHold;
+}
 
 @implementation AWTView
 
@@ -306,7 +312,7 @@ AWT_ASSERT_APPKIT_THREAD;
         if (!fInPressAndHold) {
             fInPressAndHold = YES;
             fPAHNeedsToSelect = YES;
-        } else if (IS_OSX_GT10_13) {
+        } else if (IS_OSX_GT10_13 && abandonInputAfterPressAndHold()) {
             switch([event keyCode]) {
                 case kVK_Escape:
                 case kVK_Delete:
@@ -774,14 +780,10 @@ AWT_ASSERT_APPKIT_THREAD;
 }
 
 -(BOOL) isCodePointInUnicodeBlockNeedingIMEvent: (unichar) codePoint {
-    if ((codePoint == 0x0024) || (codePoint == 0x00A3) ||
-        (codePoint == 0x00A5) ||
-        ((codePoint >= 0x20A3) && (codePoint <= 0x20BF)) ||
-        ((codePoint >= 0x3000) && (codePoint <= 0x303F)) ||
+    if (((codePoint >= 0x3000) && (codePoint <= 0x303F)) ||
         ((codePoint >= 0xFF00) && (codePoint <= 0xFFEF))) {
         // Code point is in 'CJK Symbols and Punctuation' or
-        // 'Halfwidth and Fullwidth Forms' Unicode block or
-        // currency symbols unicode
+        // 'Halfwidth and Fullwidth Forms' Unicode block.
         return YES;
     }
     return NO;
@@ -1237,7 +1239,7 @@ JNF_CLASS_CACHE(jc_CInputMethod, "sun/lwawt/macosx/CInputMethod");
     // Abandon input to reset IM and unblock input after entering accented symbols
     // (macOS 10.14+ only)
 
-    if (IS_OSX_GT10_13) {
+    if (IS_OSX_GT10_13 && abandonInputAfterPressAndHold()) {
         [self abandonInput];
     }
 }

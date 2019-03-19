@@ -164,7 +164,6 @@ class PangoFonts {
         int dpi = 96;
         Object xftDPI = Toolkit.getDefaultToolkit().getDesktopProperty("gnome.Xft/DPI");
         Object value = xftDPI;
-
         if (!(value instanceof Integer)) {
             value = GTKEngine.INSTANCE.getSetting(GTKEngine.Settings.GTK_XFT_DPI);
         }
