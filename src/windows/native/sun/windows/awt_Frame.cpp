@@ -1727,6 +1727,7 @@ void GetSysInsets(RECT* insets, AwtFrame* pFrame) {
     ::SetRect(insets, -rect.left, -rect.top, rect.right, rect.bottom);
 }
 
+// The method follows the guide: https://docs.microsoft.com/en-us/windows/desktop/dwm/customframe
 LRESULT HitTestNCA(AwtFrame* frame, int x, int y) {
     RECT rcWindow;
     RECT insets;
@@ -1738,6 +1739,7 @@ LRESULT HitTestNCA(AwtFrame* frame, int x, int y) {
     RECT rcFrame = {0};
     AdjustWindowRectEx(&rcFrame, WS_OVERLAPPEDWINDOW & ~WS_CAPTION, FALSE, NULL);
 
+    // Determine if the hit test is for resizing. Default middle (1,1).
     USHORT uRow = 1;
     USHORT uCol = 1;
     BOOL fOnResizeBorder = FALSE;
@@ -1788,18 +1790,23 @@ MsgRouting AwtFrame::WmNcCalcSize(BOOL wParam, LPNCCALCSIZE_PARAMS lpncsp, LRESU
     GetSysInsets(&insets, this);
     RECT* rect = &lpncsp->rgrc[0];
 
-    rect->left = rect->left + insets.left;
+    rect->left += insets.left;
+    rect->right -= insets.right;
+    rect->bottom -= insets.bottom;
+
     if (::IsZoomed(GetHWnd())) {
-        lpncsp->rgrc[0].top = lpncsp->rgrc[0].top + insets.bottom;
+        rect->top += insets.bottom;
+        // [moklev] Workaround for RIDER-27069, IDEA-211327
+        if (!this->IsUndecorated()) {
+            rect->right += this->ScaleUpX(1);
+            rect->bottom -= 1;
+        }
     }
     else {
         // this makes the native caption go uncovered
         // int yBorder = ::GetSystemMetrics(SM_CYBORDER);
-        // lpncsp->rgrc[0].top = lpncsp->rgrc[0].top + yBorder;
+        // rect->top += yBorder;
     }
-    rect->right = rect->right - insets.right;
-    rect->bottom = rect->bottom - insets.bottom;
-
     retVal = 0L;
     return mrConsume;
 }
