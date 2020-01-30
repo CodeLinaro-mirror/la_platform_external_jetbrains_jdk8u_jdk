@@ -13,6 +13,7 @@ java/awt/Graphics/LineClipTest.java                                             
 java/awt/KeyboardFocusmanager/TypeAhead/ButtonActionKeyTest/ButtonActionKeyTest.html      nobug macosx-all
 java/awt/List/ActionAfterRemove/ActionAfterRemove.java                                    nobug windows-all,macosx-all
 java/awt/Menu/NullMenuLabelTest/NullMenuLabelTest.java                                    nobug linux-all
+java/awt/MenuBar/MenuBarSetFont/MenuBarSetFont.java.MenuBarSetFont                        nobug windows-all
 java/awt/Robot/HiDPIScreenCapture/HiDPIRobotScreenCaptureTest.java                        nobug windows-all
 java/awt/ScrollPane/ScrollPanePreferredSize/ScrollPanePreferredSize.java                  nobug macosx-all
 java/awt/Toolkit/SunDisplayChangerLeakTest/SunDisplayChangerLeakTest.java                 nobug linux-all,windows-all
@@ -26,10 +27,10 @@ java/awt/hidpi/ClientAreaOriginWindowsTest.java                                 
 java/awt/hidpi/DrawOnFrameGraphicsTest.java                                               nobug windows-all
 java/awt/hidpi/DrawOnFrameGraphicsTest.java                                               nobug windows-all
 java/awt/hidpi/properties/HiDPIPropertiesUnixTest.java                                    nobug linux-all,macosx-all
+java/awt/image/DrawImage/UnmanagedDrawImagePerformance.java                               nobug windows-all
 
 javax/swing/JFrame/NSTexturedJFrame/NSTexturedJFrame.java                                 nobug macosx-all
 javax/swing/JInternalFrame/8069348/bug8069348.java                                        nobug macosx-all,windows-all
-javax/swing/JInternalFrame/8160248/JInternalFrameDraggingTest.java                        nobug macosx-all,windows-all
 javax/swing/JInternalFrame/InternalFrameIsNotCollectedTest.java                           nobug linux-all
 javax/swing/JPopupMenu/7154841/bug7154841.java                                            nobug macosx-all
 javax/swing/JTable/8133919/DrawGridLInesTest.java                                         nobug linux-all

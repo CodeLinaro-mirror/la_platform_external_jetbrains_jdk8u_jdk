@@ -187,6 +187,7 @@ java/awt/Modal/LWModalTest/LWModalTest.java                                     
 java/awt/Modal/ModalDialogOrderingTest/ModalDialogOrderingTest.java                 8066259 generic-all
 java/awt/Modal/ModalInternalFrameTest/ModalInternalFrameTest.java                   8159599 generic-all
 java/awt/Mouse/MouseComboBoxTest/MouseComboBoxTest.java                             8052166 generic-all
+java/awt/Mouse/MouseComboBoxTest/MouseComboBoxTest.java                             8052166 generic-all
 java/awt/Mouse/EnterExitEvents/DragWindowOutOfFrameTest.java                        8023562 macosx-all,windows-all,linux-all
 java/awt/Mouse/EnterExitEvents/DragWindowTest.java                                  8023562 macosx-all,windows-all,linux-all
 java/awt/Mouse/EnterExitEvents/ModalDialogEnterExitEventsTest.java                  8165619 generic-all
@@ -267,7 +268,7 @@ java/awt/event/KeyEvent/AltCharAcceleratorTest/AltCharAcceleratorTest.java      
 java/awt/event/KeyEvent/DeadKey/DeadKeySystemAssertionDialog.java                   8145652 generic-all
 java/awt/event/KeyEvent/CorrectTime/CorrectTime.java                                6626492 generic-all
 java/awt/event/KeyEvent/ExtendedKeyCode/ExtendedKeyCodeTest.java                    8169476 windows-all,macosx-all,linux-all
-java/awt/event/KeyEvent/KeyChar/KeyCharTest.java                                    8169474 windows-all,linux-all
+java/awt/event/KeyEvent/KeyChar/KeyCharTest.java                                    8169474 windows-all,linux-all,macosx-all
 java/awt/event/KeyEvent/KeyTyped/CtrlASCII.html                                     7156316,8160623 generic-all
 java/awt/event/KeyEvent/SwallowKeyEvents/SwallowKeyEvents.java                      JRE-1018 macosx-all,linux-all
 java/awt/event/MouseEvent/EventTimeInFuture/EventTimeInFuture.java                  8032254 linux-all
@@ -353,7 +354,7 @@ javax/sound/sampled/DirectAudio/bug6400879.java                                 
 # jdk_beans
 
 java/beans/XMLEncoder/Test6570354.java                                             8015593 macosx-all
-java/beans/Introspector/Test8027648.java                                           8030123 linux-all
+java/beans/Introspector/Test8027648.java                                           8030123 linux-all,windows-all
 
 ############################################################################
 
@@ -609,7 +610,8 @@ javax/swing/JFrame/4962534/bug4962534.html                                      
 javax/swing/JFrame/8016356/bug8016356.java                                            8169955 windows-all
 javax/swing/JInternalFrame/5066752/bug5066752.java                                    8007719 generic-all
 javax/swing/JInternalFrame/8020708/bug8020708.java                                    8032568 generic-all
-javax/swing/JInternalFrame/8069348/bug8069348.java                                    8208570 linux-all
+javax/swing/JInternalFrame/8069348/bug8069348.java                                    8208570 linux-all,macosx-all
+javax/swing/JInternalFrame/8160248/JInternalFrameDraggingTest.java                    8186513 generic-all
 javax/swing/JInternalFrame/Test6325652.java                                           8196467,8160880 linux-all,macosx-all,windows-all
 javax/swing/JInternalFrame/Test6505027.java                                           8172535 generic-all
 javax/swing/JLabel/6596966/bug6596966.java                                            8040914 linux-all,macosx-all,windows-all
@@ -843,6 +845,8 @@ com/sun/java/swing/plaf/windows/Test8173145.java                                
 com/sun/jdi/FieldWatchpoints.java                                                 8206438 generic-all
 
 # ignored
+com/sun/crypto/provider/Cipher/AES/TestAESCiphers/TestAESWithProviderChange.java          8228440 generic-all
+com/sun/crypto/provider/Cipher/AES/TestAESCiphers/TestAESWithRemoveAddProvider.java       8228440 generic-all
 com/sun/crypto/provider/Cipher/DES/PerformanceTest.java                                   generic-all
 com/sun/jdi/PopAndInvokeTest.java                                                         generic-all
 com/sun/security/auth/callback/DialogCallbackHandler/Default.java                         generic-all
@@ -931,3 +935,21 @@ sun/security/mscapi/SignatureOffsets.java          	                            
 sun/security/mscapi/SmallPrimeExponentP.java       	                              JRE-720 windows-all
 
 sun/tools/native2ascii/Native2AsciiTests.sh                                       JRE-738 windows-all
+
+java/text/BreakIterator/BreakIteratorTest.java                                    8229922 generic-all
+java/text/Format/DateFormat/DateFormatTest.java                                   8229922 generic-all
+java/text/Format/DateFormat/NonGregorianFormatTest.java                           8229922 generic-all
+java/text/Format/MessageFormat/LargeMessageFormat.java                            8229922 generic-all
+java/text/Format/NumberFormat/NumberRegression.java                               8229922 generic-all
+java/text/Format/NumberFormat/NumberTest.java                                     8229922 generic-all
+java/util/Calendar/CalendarRegression.java                                        8229922 generic-all
+java/util/Calendar/JapanEraNameCompatTest.java                                    8229922 generic-all
+java/util/TimeZone/HongKong.java                                                  8229922 generic-all
+sun/text/IntHashtable/Bug4170614Test.sh                                           8229922 generic-all
+
+security/infra/java/security/cert/CertPathValidator/certification/ActalisCA.java  8224768 generic-all
+
+com/sun/crypto/provider/Cipher/AES/TestAESCiphers/TestAESWithProviderChange.java    8228440 generic-all
+com/sun/crypto/provider/Cipher/AES/TestAESCiphers/TestAESWithRemoveAddProvider.java 8228440 generic-all
+
+java/awt/FontMetrics/MaxAdvanceIsMax.java                                         8221305  solaris-all,macosx-all
